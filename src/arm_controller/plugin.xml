@@ -1,0 +1,11 @@
+<library path="arm_controller">
+  <class name="arm_controller/ArmController"
+         type="arm_controller::ArmController"
+         base_class_type="controller_interface::ControllerInterface">
+    <description>
+      Controller for the double-head arm: joint_0 is torque controlled with PID position feedback,
+      left/right joint1 and joint2 take position commands, and joint3 is derived from the
+      parallelogram mechanism.
+    </description>
+  </class>
+</library>

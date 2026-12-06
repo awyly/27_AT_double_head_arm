@@ -4,6 +4,51 @@
      For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
 <robot
   name="double_head_arm">
+  <ros2_control name="MujocoSystem" type="system">
+    <hardware>
+      <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>
+      <param name="mujoco_model">$(find double_head_arm)/model/scene.xml</param>
+      <param name="headless">false</param>
+      <param name="sim_speed_factor">1.0</param>
+    </hardware>
+
+    <joint name="joint_0">
+      <command_interface name="effort" min="-10" max="10"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="left_joint1">
+      <command_interface name="effort" min="0" max="3.14"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="left_joint2">
+      <command_interface name="effort" min="-0.36" max="3"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="right_joint1">
+      <command_interface name="effort" min="0" max="3.14"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="right_joint2">
+      <command_interface name="effort" min="-0.36" max="3"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="left_joint3">
+      <command_interface name="position" min="-3.1416" max="3.1416"/>
+    </joint>
+    <joint name="right_joint3">
+      <command_interface name="position" min="-3.1416" max="3.1416"/>
+    </joint>
+  </ros2_control>
   <link
     name="base_link">
     <inertial>

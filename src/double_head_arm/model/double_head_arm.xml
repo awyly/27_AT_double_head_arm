@@ -1,0 +1,95 @@
+<mujoco model="double_head_arm">
+  <compiler angle="radian"/>
+
+  <asset>
+    <mesh name="base_link" content_type="model/stl" file="base_link.STL"/>
+    <mesh name="link_0" content_type="model/stl" file="link_0.STL"/>
+    <mesh name="left_link1" content_type="model/stl" file="left_link1.STL"/>
+    <mesh name="left_link2" content_type="model/stl" file="left_link2.STL"/>
+    <mesh name="left_link3" content_type="model/stl" file="left_link3.STL"/>
+    <mesh name="right_link1" content_type="model/stl" file="right_link1.STL"/>
+    <mesh name="right_link2" content_type="model/stl" file="right_link2.STL"/>
+    <mesh name="right_link3" content_type="model/stl" file="right_link3.STL"/>
+  </asset>
+
+  <contact>
+    <exclude body1="base_link" body2="link_0"/>
+    <exclude body1="link_0" body2="left_link1"/>
+    <exclude body1="left_link1" body2="left_link2"/>
+    <exclude body1="left_link2" body2="left_link3"/>
+    <exclude body1="link_0" body2="right_link1"/>
+    <exclude body1="right_link1" body2="right_link2"/>
+    <exclude body1="right_link2" body2="right_link3"/>
+  </contact>
+
+  <worldbody>
+    <body name="base_link">
+      <inertial pos="-0.003401 0.0001089 0.0037758" quat="0.70710546 -0.00022580196 -0.70710803 -0.00022587226" mass="0.50348" diaginertia="0.001081 0.00063894008 0.00045185992"/>
+      <geom quat="1 0 0 0" type="mesh" rgba="0.69804 0.69804 0.69804 1" mesh="base_link"/>
+      <body name="link_0" pos="0.020252 2.175e-05 0.0203" quat="-3.67321e-06 0 0 1">
+        <inertial pos="-8.0247e-11 4.7655e-05 0.042535" quat="0.707089 0.707108 -0.00337067 0.00345253" mass="1.2942" diaginertia="0.00519261 0.00507689 0.00028227"/>
+        <joint type="hinge" name="joint_0" range="-1.57 1.57" actuatorfrcrange="-10 10"/>
+        <geom pos="-1.24683e-18 -2.64274e-19 -2.70617e-16" quat="1 0 0 0" type="mesh" rgba="0.86667 0.9098 1 1" mesh="link_0"/>
+        <body name="left_link1" pos="-0.0105 -0.225 0.0515" quat="0.707105 0 0.707108 0">
+          <inertial pos="6.2552e-05 0.059168 -0.0060047" quat="0.5 0.5 -0.5 0.5" mass="0.43041" diaginertia="0.00045889 0.00035801 0.00010655"/>
+          <joint type="hinge" name="left_joint1" range="0 3.14" actuatorfrcrange="-10 10"/>
+          <geom quat="1 0 0 0" type="mesh" rgba="0.79216 0.81961 0.93333 1" mesh="left_link1"/>
+          <body name="left_link2" pos="0 0.15 0">
+            <inertial pos="-0.087585 -0.059371 1.7022e-05" quat="0.20744 0.675995 -0.20744 0.675995" mass="0.12575" diaginertia="0.00037697 0.00036508 1.50104e-05"/>
+            <joint type="hinge" name="left_joint2" range="-0.36 3" actuatorfrcrange="-10 10" axis="0 0 -1"/>
+            <geom pos="4.71845e-16 3.26128e-16 2.37169e-19" quat="1 0 0 0" type="mesh" rgba="0.79608 0.82353 0.93725 1" mesh="left_link2"/>
+            <body name="left_link3" pos="-0.14485 -0.098205 0">
+              <inertial pos="0.030245 -0.052683 -3.5784e-10" quat="0.711749 0.702434 5.05724e-08 1.24272e-07" mass="0.17308" diaginertia="0.00011482 0.000110802 9.97491e-05"/>
+              <joint type="hinge" name="left_joint3" range="-3.1416 3.1416" actuatorfrcrange="-10 10" axis="0 0 -1"/>
+              <geom pos="-2.11636e-16 4.02456e-16 2.92777e-18" quat="1 0 0 0" type="mesh" rgba="0.69804 0.69804 0.69804 1" mesh="left_link3"/>
+            </body>
+          </body>
+        </body>
+        <body name="right_link1" pos="0.0105 0.225 0.0515" quat="0.000563087 0.707105 -0.000563089 0.707108">
+          <inertial pos="0 0.062412 0.0042596" quat="0.5 0.5 -0.5 0.5" mass="0.38783" diaginertia="0.00041998 0.0003343 9.0945e-05"/>
+          <joint type="hinge" name="right_joint1" range="0 3.14" actuatorfrcrange="-10 10" axis="0 0 -1"/>
+          <geom quat="1 0 0 0" type="mesh" rgba="0.79216 0.81961 0.93333 1" mesh="right_link1"/>
+          <body name="right_link2" pos="0 0.15 0" quat="-3.67321e-06 0 0 -1">
+            <inertial pos="-0.08724 0.057807 1.607e-05" quat="-0.207652 0.675929 0.207652 0.675929" mass="0.13319" diaginertia="0.00037713 0.000365193 1.5127e-05"/>
+            <joint type="hinge" name="right_joint2" range="-0.36 3" actuatorfrcrange="-10 10"/>
+            <geom pos="4.30211e-16 -2.84495e-16 9.14796e-20" quat="1 0 0 0" type="mesh" rgba="0.86667 0.9098 1 1" mesh="right_link2"/>
+            <body name="right_link3" pos="-0.14485 0.098205 0">
+              <inertial pos="0.030245 0.052683 3.5783e-10" quat="0.718005 0.696038 -4.94348e-08 -1.28501e-07" mass="0.17308" diaginertia="0.00011482 0.00011057 9.99808e-05"/>
+              <joint type="hinge" name="right_joint3" range="-3.1416 3.1416" actuatorfrcrange="-10 10"/>
+              <geom pos="-2.22045e-16 -4.23273e-16 -3.97047e-21" quat="1 0 0 0" type="mesh" rgba="0.69804 0.69804 0.69804 1" mesh="right_link3"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <motor name="joint_0" joint="joint_0" gear="1" ctrllimited="true" ctrlrange="-10 10" forcerange="-10 10"/>
+    <motor name="left_joint1" joint="left_joint1" gear="1" ctrllimited="true" ctrlrange="-6 6" forcerange="-6 6"/>
+    <motor name="left_joint2" joint="left_joint2" gear="1" ctrllimited="true" ctrlrange="-6 6" forcerange="-6 6"/>
+    <motor name="right_joint1" joint="right_joint1" gear="1" ctrllimited="true" ctrlrange="-6 6" forcerange="-6 6"/>
+    <motor name="right_joint2" joint="right_joint2" gear="1" ctrllimited="true" ctrlrange="-6 6" forcerange="-6 6"/>
+    <position name="left_joint3" joint="left_joint3" kp="30" dampratio="1.0" ctrllimited="true" ctrlrange="-3.1416 3.1416" forcerange="-6 6"/>
+    <position name="right_joint3" joint="right_joint3" kp="30" dampratio="1.0" ctrllimited="true" ctrlrange="-3.1416 3.1416" forcerange="-6 6"/>
+  </actuator>
+
+  <sensor>
+    <actuatorpos name="joint_0_pos" actuator="joint_0"/>
+    <actuatorvel name="joint_0_vel" actuator="joint_0"/>
+    <actuatorfrc name="joint_0_frc" actuator="joint_0" noise="1e-3"/>
+    <actuatorpos name="left_joint1_pos" actuator="left_joint1"/>
+    <actuatorvel name="left_joint1_vel" actuator="left_joint1"/>
+    <actuatorfrc name="left_joint1_frc" actuator="left_joint1" noise="1e-3"/>
+    <actuatorpos name="left_joint2_pos" actuator="left_joint2"/>
+    <actuatorvel name="left_joint2_vel" actuator="left_joint2"/>
+    <actuatorfrc name="left_joint2_frc" actuator="left_joint2" noise="1e-3"/>
+    <actuatorpos name="right_joint1_pos" actuator="right_joint1"/>
+    <actuatorvel name="right_joint1_vel" actuator="right_joint1"/>
+    <actuatorfrc name="right_joint1_frc" actuator="right_joint1" noise="1e-3"/>
+    <actuatorpos name="right_joint2_pos" actuator="right_joint2"/>
+    <actuatorvel name="right_joint2_vel" actuator="right_joint2"/>
+    <actuatorfrc name="right_joint2_frc" actuator="right_joint2" noise="1e-3"/>
+  </sensor>
+  
+</mujoco>

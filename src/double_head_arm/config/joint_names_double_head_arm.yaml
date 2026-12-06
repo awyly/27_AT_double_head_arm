@@ -1,1 +1,1 @@
-controller_joint_names: ['', 'joint_0', 'left_joint1', 'left_joint2', 'left_joint3', 'right_joint1', 'right_joint2', 'right_joint3', ]
+controller_joint_names: ['joint_0', 'left_joint1', 'left_joint2', 'left_joint3', 'right_joint1', 'right_joint2', 'right_joint3']

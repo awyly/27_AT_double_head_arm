@@ -1,0 +1,32 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 500
+
+arm_controller:
+  ros__parameters:
+    type: arm_controller/ArmController
+
+    # joint_0: M2006 + 1:4 同步带。PID 在关节侧计算， limits 与 URDF/MJCF 一致。
+    # 真机上若指令需要下发到电机侧，改为 true（力矩除以 base_belt_ratio）。
+    base_kp: 50.0
+    base_kd: 3.0
+    base_effort_limit: 10.0
+    base_belt_ratio: 4.0
+    base_torque_to_motor: false
+
+    # EL05 joint1/2 接收 effort 指令，位置环在本控制器内闭环。
+    arm_kp: 30.0
+    arm_kd: 3.0
+    arm_effort_limit: 6.0
+
+    # 速度/力矩反馈低通滤波系数，0 = 完全用新值，1 = 完全保持旧值。
+    torque_filter_gate: 0.8
+    omega_filter_gate: 0.8
+
+    # 末端平行四边形虚拟关节：joint3 = gain * (joint1 + joint2) + offset
+    # 若机械臂轴向定义相反，把对应 gain 改为 1.0。
+    joint3_follow_kinematics: true
+    left_joint3_gain: -1.0
+    right_joint3_gain: -1.0
+    left_joint3_offset: 0.0
+    right_joint3_offset: 0.0
