@@ -6,18 +6,20 @@ arm_controller:
   ros__parameters:
     type: arm_controller/ArmController
 
-    # joint_0: M2006 + 1:4 同步带。PID 在关节侧计算， limits 与 URDF/MJCF 一致。
-    # 真机上若指令需要下发到电机侧，改为 true（力矩除以 base_belt_ratio）。
+    # joint_0: M2006 + C610 额定连续力矩 1 N·m，经 1:4 同步带后关节侧为 4 N·m。
+    # PID 在关节侧计算；base_effort_limit 为关节侧上限，与 URDF/MJCF 一致。
+    # 真机上若指令需要下发到电机侧，改为 true（力矩除以 base_belt_ratio，且电机侧不超过 1 N·m）。
     base_kp: 50.0
     base_kd: 3.0
-    base_effort_limit: 10.0
+    base_effort_limit: 4.0
     base_belt_ratio: 4.0
     base_torque_to_motor: false
 
     # EL05 joint1/2 接收 effort 指令，位置环在本控制器内闭环。
+    # 额定连续力矩 1.8 N·m；6 N·m 是峰值，不能作为连续限幅。
     arm_kp: 30.0
     arm_kd: 3.0
-    arm_effort_limit: 6.0
+    arm_effort_limit: 1.8
 
     # 速度/力矩反馈低通滤波系数，0 = 完全用新值，1 = 完全保持旧值。
     torque_filter_gate: 0.8

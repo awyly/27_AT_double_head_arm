@@ -45,14 +45,14 @@ private:
  
   double base_kp_{50.0};
   double base_kd_{3.0};
-  double base_effort_limit_{10.0};
+  double base_effort_limit_{4.0};   // joint side: 1 N·m motor x 1:4 belt
   double base_belt_ratio_{4.0};
   bool base_torque_to_motor_{false};
 
  
   double arm_kp_{30.0};
   double arm_kd_{3.0};
-  double arm_effort_limit_{6.0};
+  double arm_effort_limit_{1.8};   // EL05 continuous torque; 6 N·m is peak only
 
   double torque_filter_gate_{0.8};
   double omega_filter_gate_{0.8};
