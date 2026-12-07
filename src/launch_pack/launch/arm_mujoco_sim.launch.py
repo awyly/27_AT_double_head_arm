@@ -40,7 +40,11 @@ def generate_launch_description():
     joint_controller = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["arm_controller", "--controller-manager", "/controller_manager"],
+        arguments=[
+            "arm_controller",
+            "--controller-manager", "/controller_manager",
+            "-p", controller_config_file,
+        ],
         output="screen",
     )
 

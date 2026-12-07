@@ -14,39 +14,41 @@
 
     <joint name="joint_0">
       <command_interface name="effort" min="-4" max="4"/>
-      <state_interface name="position"/>
+      <state_interface name="position" initial_value="0.0"/>
       <state_interface name="velocity"/>
       <state_interface name="effort"/>
     </joint>
     <joint name="left_joint1">
       <command_interface name="effort" min="-1.8" max="1.8"/>
-      <state_interface name="position"/>
+      <state_interface name="position" initial_value="0.0"/>
       <state_interface name="velocity"/>
       <state_interface name="effort"/>
     </joint>
     <joint name="left_joint2">
       <command_interface name="effort" min="-1.8" max="1.8"/>
-      <state_interface name="position"/>
+      <state_interface name="position" initial_value="0.0"/>
       <state_interface name="velocity"/>
       <state_interface name="effort"/>
     </joint>
     <joint name="right_joint1">
       <command_interface name="effort" min="-1.8" max="1.8"/>
-      <state_interface name="position"/>
+      <state_interface name="position" initial_value="0.0"/>
       <state_interface name="velocity"/>
       <state_interface name="effort"/>
     </joint>
     <joint name="right_joint2">
       <command_interface name="effort" min="-1.8" max="1.8"/>
-      <state_interface name="position"/>
+      <state_interface name="position" initial_value="0.0"/>
       <state_interface name="velocity"/>
       <state_interface name="effort"/>
     </joint>
     <joint name="left_joint3">
       <command_interface name="position" min="-3.1416" max="3.1416"/>
+      <state_interface name="position" initial_value="0.0"/>
     </joint>
     <joint name="right_joint3">
       <command_interface name="position" min="-3.1416" max="3.1416"/>
+      <state_interface name="position" initial_value="0.0"/>
     </joint>
   </ros2_control>
   <link
