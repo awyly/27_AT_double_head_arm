@@ -43,18 +43,18 @@ def generate_launch_description():
             "--controller-manager", "/controller_manager",
             "-p", controller_config_file,
         ],
-        output="screen",
+        output="screen",        
     )
 
-    move_control = Node(
-        package="move_control",
-        executable="move_control_node",
-        name="move_control",
+    move_control_test = Node(
+        package="move_control_test",
+        executable="move_control_test_node",
+        name="move_control_test",
         output="screen",
     )
 
     return LaunchDescription([
         mujoco,
         joint_controller,
-        move_control,
+        move_control_test,
     ])
