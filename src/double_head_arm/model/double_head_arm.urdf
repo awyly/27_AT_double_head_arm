@@ -10,6 +10,7 @@
       <param name="mujoco_model">$(find double_head_arm)/model/scene.xml</param>
       <param name="headless">false</param>
       <param name="sim_speed_factor">1.0</param>
+      <param name="auto_register_cameras">false</param>
     </hardware>
 
     <joint name="joint_0">
