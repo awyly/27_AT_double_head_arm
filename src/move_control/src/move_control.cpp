@@ -2,14 +2,17 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 
 #include <kdl_parser/kdl_parser.hpp>
 #include <rcl_interfaces/msg/integer_range.hpp>
 
+#include "move_control/states.hpp"
+
 namespace move_control
 {
 
-MoveControl::ArmIKSolver::ArmIKSolver(
+MoveControlContext::ArmSolver::ArmSolver(
   const KDL::Chain & chain,
   double joint1_min, double joint1_max,
   double joint2_min, double joint2_max,
@@ -28,13 +31,12 @@ MoveControl::ArmIKSolver::ArmIKSolver(
   upper_(1) = joint2_max;
   lower_(2) = joint3_min;
   upper_(2) = joint3_max;
-  // 固定低力矩分支，保证左右臂及状态3/4始终选择一致的逆解。
   seed_(0) = 2.4;
   seed_(1) = 2.1;
   seed_(2) = 0.6;
 }
 
-std::array<double, 2> MoveControl::ArmIKSolver::solve(const KDL::Vector & target)
+std::array<double, 2> MoveControlContext::ArmSolver::solve(const KDL::Vector & target)
 {
   KDL::JntArray q = seed_;
   KDL::JntArray qdot(chain_.getNrOfJoints());
@@ -53,11 +55,21 @@ std::array<double, 2> MoveControl::ArmIKSolver::solve(const KDL::Vector & target
       break;
     }
   }
-
   return {q(0), q(1)};
 }
 
-std::array<double, 2> MoveControl::ArmIKSolver::gravity_feedforward(
+KDL::Vector MoveControlContext::ArmSolver::forward(double joint1, double joint2, double joint3)
+{
+  KDL::JntArray q(chain_.getNrOfJoints());
+  KDL::Frame current;
+  q(0) = joint1;
+  q(1) = joint2;
+  q(2) = joint3;
+  fk_.JntToCart(q, current);
+  return current.p;
+}
+
+std::array<double, 2> MoveControlContext::ArmSolver::gravity_feedforward(
   const std::array<double, 2> & joint12)
 {
   KDL::JntArray q(chain_.getNrOfJoints());
@@ -72,42 +84,37 @@ std::array<double, 2> MoveControl::ArmIKSolver::gravity_feedforward(
   return {torque(0), torque(1)};
 }
 
-MoveControl::MoveControl(const rclcpp::NodeOptions & options)
-: Node("move_control", options)
+MoveControlContext::MoveControlContext(rclcpp::Node & node)
+: node_(node)
 {
-  publish_rate_ = declare_parameter<double>("publish_rate", 100.0);
-  const auto target_topic = declare_parameter<std::string>("target_topic", "/arm_target");
-  const auto urdf_file = declare_parameter<std::string>(
+  const auto urdf_file = node_.declare_parameter<std::string>(
     "robot_description_file",
     "/home/yzy/PROJECT/27_AT_double_head_arm/install/double_head_arm/share/double_head_arm/model/double_head_arm.urdf");
+  const auto target_topic = node_.declare_parameter<std::string>("target_topic", "/arm_target");
 
-  rcl_interfaces::msg::ParameterDescriptor state_descriptor;
-  rcl_interfaces::msg::IntegerRange state_range;
-  state_range.from_value = 1;
-  state_range.to_value = 4;
-  state_range.step = 1;
-  state_descriptor.integer_range.push_back(state_range);
-  state_ = declare_parameter<int>("state", 1, state_descriptor);
+  parameters_.pregrasp_height = node_.declare_parameter<double>("pregrasp_height", 0.03);
+  parameters_.lift_height = node_.declare_parameter<double>("lift_height", 0.03);
+  parameters_.move_duration = node_.declare_parameter<double>("move_duration", 2.0);
+  parameters_.lift_duration = node_.declare_parameter<double>("lift_duration", 1.0);
+  parameters_.tool_offset = node_.declare_parameter<double>("tool_offset", 0.0595);
 
-  pregrasp_joint1_ = declare_parameter<double>("pregrasp_joint1", 0.25);
-  pregrasp_joint2_ = declare_parameter<double>("pregrasp_joint2", 0.15);
-  lift_height_ = declare_parameter<double>("lift_height", 0.03);
-  lift_duration_ = declare_parameter<double>("lift_duration", 1.0);
-  tool_offset_ = declare_parameter<double>("tool_offset", 0.0595);
-
-  const auto grasp_ff = declare_parameter<std::vector<double>>(
-    "grasp_feedforward", std::vector<double>{0.0, 0.0});
-  grasp_feedforward_ = {grasp_ff[0], grasp_ff[1]};
-
-  const auto target = declare_parameter<std::vector<double>>(
+  const auto grasp_target = node_.declare_parameter<std::vector<double>>(
     "grasp_target", std::vector<double>{0.030752, 0.46, 0.2});
-  grasp_target_ = {target[0], target[1], target[2]};
+  parameters_.grasp_target = {grasp_target[0], grasp_target[1], grasp_target[2]};
 
-  const auto origin = declare_parameter<std::vector<double>>(
+  const auto place_target = node_.declare_parameter<std::vector<double>>(
+    "place_target", std::vector<double>{0.030752, 0.25, 0.2});
+  parameters_.place_target = {place_target[0], place_target[1], place_target[2]};
+
+  const auto grasp_feedforward = node_.declare_parameter<std::vector<double>>(
+    "grasp_feedforward", std::vector<double>{0.0, 0.0});
+  parameters_.grasp_feedforward = {grasp_feedforward[0], grasp_feedforward[1]};
+
+  const auto origin = node_.declare_parameter<std::vector<double>>(
     "base_origin", std::vector<double>{0.020252, 0.0, 0.0203});
   base_origin_ = {origin[0], origin[1], origin[2]};
 
-  const auto limits = declare_parameter<std::vector<double>>(
+  const auto limits = node_.declare_parameter<std::vector<double>>(
     "joint_limits", std::vector<double>{0.0, 3.14, -0.36, 3.0, -3.1416, 3.1416});
   joint_limits_ = {limits[0], limits[1], limits[2], limits[3], limits[4], limits[5]};
 
@@ -117,64 +124,71 @@ MoveControl::MoveControl(const rclcpp::NodeOptions & options)
   KDL::Chain right_chain;
   tree.getChain("link_0", "left_link3", left_chain);
   tree.getChain("link_0", "right_link3", right_chain);
-  left_solver_ = std::make_unique<ArmIKSolver>(
+  left_solver_ = std::make_unique<ArmSolver>(
     left_chain, joint_limits_[0], joint_limits_[1], joint_limits_[2], joint_limits_[3],
     joint_limits_[4], joint_limits_[5]);
-  right_solver_ = std::make_unique<ArmIKSolver>(
+  right_solver_ = std::make_unique<ArmSolver>(
     right_chain, joint_limits_[0], joint_limits_[1], joint_limits_[2], joint_limits_[3],
     joint_limits_[4], joint_limits_[5]);
 
-  target_pub_ = create_publisher<robot_interfaces::msg::Robot>(target_topic, 10);
-  status_sub_ = create_subscription<robot_interfaces::msg::Robot>(
+  target_pub_ = node_.create_publisher<robot_interfaces::msg::Robot>(target_topic, 10);
+  status_sub_ = node_.create_subscription<robot_interfaces::msg::Robot>(
     "/arm_status", 10,
     [this](const robot_interfaces::msg::Robot::SharedPtr msg) {
       std::lock_guard<std::mutex> lock(mutex_);
       joints_state_ = *msg;
     });
 
-  param_cb_ = add_on_set_parameters_callback(
+  param_cb_ = node_.add_on_set_parameters_callback(
     [this](const std::vector<rclcpp::Parameter> & params) {
       rcl_interfaces::msg::SetParametersResult result;
       result.successful = true;
       std::lock_guard<std::mutex> lock(mutex_);
       for (const auto & param : params) {
         const auto & name = param.get_name();
-        if (name == "state") {
-          state_ = param.as_int();
+        if (name == "pregrasp_height") {
+          parameters_.pregrasp_height = param.as_double();
+        } else if (name == "lift_height") {
+          parameters_.lift_height = param.as_double();
+        } else if (name == "move_duration") {
+          parameters_.move_duration = param.as_double();
+        } else if (name == "lift_duration") {
+          parameters_.lift_duration = param.as_double();
+        } else if (name == "tool_offset") {
+          parameters_.tool_offset = param.as_double();
         } else if (name == "grasp_target") {
           const auto value = param.as_double_array();
-          grasp_target_ = {value[0], value[1], value[2]};
-        } else if (name == "pregrasp_joint1") {
-          pregrasp_joint1_ = param.as_double();
-        } else if (name == "pregrasp_joint2") {
-          pregrasp_joint2_ = param.as_double();
-        } else if (name == "lift_height") {
-          lift_height_ = param.as_double();
-        } else if (name == "lift_duration") {
-          lift_duration_ = param.as_double();
-        } else if (name == "tool_offset") {
-          tool_offset_ = param.as_double();
+          parameters_.grasp_target = {value[0], value[1], value[2]};
+        } else if (name == "place_target") {
+          const auto value = param.as_double_array();
+          parameters_.place_target = {value[0], value[1], value[2]};
         } else if (name == "grasp_feedforward") {
           const auto value = param.as_double_array();
-          grasp_feedforward_ = {value[0], value[1]};
+          parameters_.grasp_feedforward = {value[0], value[1]};
         }
       }
       return result;
     });
-
-  const auto period = std::chrono::duration<double>(1.0 / publish_rate_);
-  timer_ = create_wall_timer(
-    std::chrono::duration_cast<std::chrono::nanoseconds>(period),
-    [this]() { publish_target(); });
-
-  RCLCPP_INFO(
-    get_logger(),
-    "State machine ready. Set /move_control parameter state to 1/2/3/4; "
-    "grasp_target=[%.3f, %.3f, %.3f]",
-    grasp_target_[0], grasp_target_[1], grasp_target_[2]);
 }
 
-KDL::Vector MoveControl::to_link0(
+MoveControlContext::Parameters MoveControlContext::parameters() const
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  return parameters_;
+}
+
+robot_interfaces::msg::Robot MoveControlContext::joints_state() const
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  return joints_state_;
+}
+
+rclcpp::Logger MoveControlContext::logger() const
+{
+  return node_.get_logger();
+}
+
+KDL::Vector MoveControlContext::to_link0(
   const std::array<double, 3> & point, double z_offset) const
 {
   return KDL::Vector(
@@ -183,94 +197,82 @@ KDL::Vector MoveControl::to_link0(
     point[2] + z_offset - base_origin_[2]);
 }
 
-void MoveControl::publish_target()
+KDL::Vector MoveControlContext::interpolate(
+  const KDL::Vector & start, const KDL::Vector & target, double elapsed, double duration) const
 {
-  const auto now = std::chrono::steady_clock::now();
-  int state;
-  double pregrasp_joint1;
-  double pregrasp_joint2;
-  double lift_height;
-  double lift_duration;
-  double lift_progress{0.0};
-  double tool_offset;
-  std::array<double, 3> grasp_target;
-  std::array<double, 2> grasp_feedforward;
-  robot_interfaces::msg::Robot joints_state;
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (state_ != active_state_) {
-      if (state_ == 4) {
-        lift_start_time_ = now;
-      }
-      active_state_ = state_;
-    }
-    state = state_;
-    pregrasp_joint1 = pregrasp_joint1_;
-    pregrasp_joint2 = pregrasp_joint2_;
-    lift_height = lift_height_;
-    lift_duration = lift_duration_;
-    tool_offset = tool_offset_;
-    grasp_target = grasp_target_;
-    grasp_feedforward = grasp_feedforward_;
-    joints_state = joints_state_;
-    if (state == 4) {
-      const double elapsed = std::chrono::duration<double>(now - lift_start_time_).count();
-      const double time_ratio = std::min(1.0, elapsed / lift_duration);
-      lift_progress = time_ratio * time_ratio * (3.0 - 2.0 * time_ratio);
-    }
+  const double time_ratio = std::clamp(elapsed / duration, 0.0, 1.0);
+  const double progress = time_ratio * time_ratio * (3.0 - 2.0 * time_ratio);
+  return start * (1.0 - progress) + target * progress;
+}
+
+void MoveControlContext::capture_start()
+{
+  const auto state = joints_state();
+  const auto & left = state.arms[0].joints;
+  const auto & right = state.arms[1].joints;
+  left_start_ = left_solver_->forward(left[0].rad, left[1].rad, left[2].rad);
+  right_start_ = right_solver_->forward(right[0].rad, right[1].rad, right[2].rad);
+}
+
+void MoveControlContext::set_joint_targets(
+  const std::array<double, 2> & left, const std::array<double, 2> & right)
+{
+  left_joint12_ = left;
+  right_joint12_ = right;
+}
+
+void MoveControlContext::set_cartesian_targets(
+  const KDL::Vector & left, const KDL::Vector & right)
+{
+  left_joint12_ = left_solver_->solve(left);
+  right_joint12_ = right_solver_->solve(right);
+}
+
+void MoveControlContext::move_to(
+  const KDL::Vector & left, const KDL::Vector & right, double elapsed, double duration)
+{
+  set_cartesian_targets(
+    interpolate(left_start_, left, elapsed, duration),
+    interpolate(right_start_, right, elapsed, duration));
+}
+
+void MoveControlContext::set_additional_effort(const std::array<double, 2> & effort)
+{
+  additional_effort_ = effort;
+}
+
+bool MoveControlContext::target_reached(double tolerance) const
+{
+  const auto state = joints_state();
+  const auto & left = state.arms[0].joints;
+  const auto & right = state.arms[1].joints;
+  const double left_error = std::hypot(
+    left_joint12_[0] - left[0].rad, left_joint12_[1] - left[1].rad);
+  const double right_error = std::hypot(
+    right_joint12_[0] - right[0].rad, right_joint12_[1] - right[1].rad);
+  return left_error <= tolerance && right_error <= tolerance;
+}
+
+void MoveControlContext::publish_target()
+{
+  auto left_effort = left_solver_->gravity_feedforward(left_joint12_);
+  auto right_effort = right_solver_->gravity_feedforward(right_joint12_);
+  for (size_t i = 0; i < additional_effort_.size(); ++i) {
+    left_effort[i] += additional_effort_[i];
+    right_effort[i] += additional_effort_[i];
   }
 
-  std::array<double, 2> left_joint12{};
-  std::array<double, 2> right_joint12{};
-  std::array<double, 2> feedforward{0.0, 0.0};
-
-  switch (state) {
-    case 1:
-      left_joint12 = {0.0, 0.0};
-      right_joint12 = {0.0, 0.0};
-      break;
-    case 2:
-      left_joint12 = {pregrasp_joint1, pregrasp_joint2};
-      right_joint12 = {pregrasp_joint1, pregrasp_joint2};
-      break;
-    case 3: {
-      const auto right_target = std::array<double, 3>{
-        grasp_target[0], -grasp_target[1], grasp_target[2]
-      };
-      left_joint12 = left_solver_->solve(to_link0(grasp_target, tool_offset));
-      right_joint12 = right_solver_->solve(to_link0(right_target, tool_offset));
-      feedforward = grasp_feedforward;
-      break;
-    }
-    case 4: {
-      const auto right_target = std::array<double, 3>{
-        grasp_target[0], -grasp_target[1], grasp_target[2]
-      };
-      const double lift_offset = lift_height * lift_progress;
-      left_joint12 = left_solver_->solve(to_link0(grasp_target, tool_offset + lift_offset));
-      right_joint12 = right_solver_->solve(to_link0(right_target, tool_offset + lift_offset));
-      feedforward = grasp_feedforward;
-      break;
-    }
-  }
-
-  auto left_effort = left_solver_->gravity_feedforward(left_joint12);
-  auto right_effort = right_solver_->gravity_feedforward(right_joint12);
-  for (size_t i = 0; i < feedforward.size(); ++i) {
-    left_effort[i] += feedforward[i];
-    right_effort[i] += feedforward[i];
-  }
-
+  const auto state = joints_state();
   robot_interfaces::msg::Robot msg;
   msg.gimbal.rad = 0.0f;
   msg.gimbal.omega = 0.0f;
   msg.gimbal.torque = 0.0f;
 
-  const auto fill_arm = [&msg, &joints_state](
+  const auto fill_arm = [&msg, &state](
                           size_t arm, const std::array<double, 2> & joint12,
                           const std::array<double, 2> & effort) {
       auto & joints = msg.arms[arm].joints;
-      const auto & measured = joints_state.arms[arm].joints;
+      const auto & measured = state.arms[arm].joints;
       joints[0].rad = static_cast<float>(joint12[0]);
       joints[1].rad = static_cast<float>(joint12[1]);
       joints[2].rad = measured[0].rad - measured[1].rad;
@@ -282,17 +284,94 @@ void MoveControl::publish_target()
       joints[2].torque = 0.0f;
     };
 
-  fill_arm(0, left_joint12, left_effort);
-  fill_arm(1, right_joint12, right_effort);
+  fill_arm(0, left_joint12_, left_effort);
+  fill_arm(1, right_joint12_, right_effort);
   target_pub_->publish(msg);
 }
 
-}  // namespace move_control
-
-int main(int argc, char ** argv)
+MoveControl::MoveControl(const rclcpp::NodeOptions & options)
+: Node("move_control", options), context_(*this), fsm_(&context_, "initial")
 {
-  rclcpp::init(argc, argv);
-  rclcpp::spin(std::make_shared<move_control::MoveControl>());
-  rclcpp::shutdown();
-  return 0;
+  const double publish_rate = declare_parameter<double>("publish_rate", 100.0);
+
+  rcl_interfaces::msg::ParameterDescriptor state_descriptor;
+  rcl_interfaces::msg::IntegerRange state_range;
+  state_range.from_value = 1;
+  state_range.to_value = 6;
+  state_range.step = 1;
+  state_descriptor.integer_range.push_back(state_range);
+  declare_parameter<int>("state", 1, state_descriptor);
+
+  state_pub_ = create_publisher<std_msgs::msg::String>("state", 10);
+  register_states();
+  fsm_.run();
+  publish_state(fsm_.current_state());
+
+  param_cb_ = add_on_set_parameters_callback(
+    [this](const std::vector<rclcpp::Parameter> & params) {
+      rcl_interfaces::msg::SetParametersResult result;
+      result.successful = true;
+      std::lock_guard<std::mutex> lock(mutex_);
+      for (const auto & param : params) {
+        if (param.get_name() == "state") {
+          requested_state_ = param.as_int();
+        }
+      }
+      return result;
+    });
+
+  const auto period = std::chrono::duration<double>(1.0 / publish_rate);
+  timer_ = create_wall_timer(
+    std::chrono::duration_cast<std::chrono::nanoseconds>(period),
+    [this]() { update(); });
 }
+
+void MoveControl::register_states()
+{
+  fsm_.register_state(std::make_unique<InitialState>());
+  fsm_.register_state(std::make_unique<PreGraspState>());
+  fsm_.register_state(std::make_unique<GraspState>());
+  fsm_.register_state(std::make_unique<LiftState>());
+  fsm_.register_state(std::make_unique<PlaceState>());
+  fsm_.register_state(std::make_unique<ReturnState>());
+}
+
+std::string MoveControl::state_name(int state)
+{
+  switch (state) {
+    case 1: return "initial";
+    case 2: return "pregrasp";
+    case 3: return "grasp";
+    case 4: return "lift";
+    case 5: return "place";
+    case 6: return "return";
+    default: return "";
+  }
+}
+
+void MoveControl::publish_state(const std::string & state_name)
+{
+  std_msgs::msg::String msg;
+  msg.data = state_name;
+  state_pub_->publish(msg);
+  RCLCPP_INFO(get_logger(), "Current state: %s", state_name.c_str());
+}
+
+void MoveControl::update()
+{
+  int requested_state;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    requested_state = requested_state_;
+    requested_state_ = 0;
+  }
+
+  if (requested_state != 0 && fsm_.switch_state(state_name(requested_state))) {
+    publish_state(fsm_.current_state());
+  }
+
+  fsm_.run();
+  context_.publish_target();
+}
+
+}  // namespace move_control

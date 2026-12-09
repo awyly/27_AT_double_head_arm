@@ -14,6 +14,7 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rcl_interfaces REQUIRED)
 find_package(robot_interfaces REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(kdl_parser REQUIRED)
 find_package(orocos_kdl REQUIRED)
 find_package(eigen3_cmake_module REQUIRED)
@@ -21,6 +22,8 @@ find_package(Eigen3 REQUIRED)
 
 add_executable(move_control_node
   src/move_control.cpp
+  src/states.cpp
+  src/main.cpp
 )
 
 target_include_directories(move_control_node PUBLIC
@@ -34,6 +37,7 @@ ament_target_dependencies(move_control_node
   rclcpp
   rcl_interfaces
   robot_interfaces
+  std_msgs
   kdl_parser
 )
 

@@ -5,40 +5,53 @@
 #include <chrono>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include <kdl/chain.hpp>
 #include <kdl/chainfksolverpos_recursive.hpp>
-#include <kdl/chainiksolverpos_nr_jl.hpp>
 #include <kdl/chainiksolvervel_pinv.hpp>
 #include <kdl/chainidsolver_recursive_newton_euler.hpp>
 #include <kdl/frames.hpp>
 #include <kdl/jntarray.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <robot_interfaces/msg/robot.hpp>
+#include <std_msgs/msg/string.hpp>
+
+#include "move_control/fsm.hpp"
 
 namespace move_control
 {
 
-class MoveControl : public rclcpp::Node
+class MoveControlContext
 {
 public:
-  explicit MoveControl(const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
-
-private:
-  class ArmIKSolver
+  struct Parameters
   {
-  public:
-    ArmIKSolver(
+    double pregrasp_height{0.03};
+    double lift_height{0.03};
+    double move_duration{2.0};
+    double lift_duration{1.0};
+    double tool_offset{0.0595};
+    std::array<double, 3> grasp_target{0.030752, 0.46, 0.2};
+    std::array<double, 3> place_target{0.030752, 0.25, 0.2};
+    std::array<double, 2> grasp_feedforward{0.0, 0.0};
+  };
+
+  class ArmSolver
+  {
+public:
+    ArmSolver(
       const KDL::Chain & chain,
       double joint1_min, double joint1_max,
       double joint2_min, double joint2_max,
       double joint3_min, double joint3_max);
     std::array<double, 2> solve(const KDL::Vector & target);
+    KDL::Vector forward(double joint1, double joint2, double joint3);
     std::array<double, 2> gravity_feedforward(const std::array<double, 2> & joint12);
 
-  private:
+private:
     KDL::Chain chain_;
     KDL::ChainFkSolverPos_recursive fk_;
     KDL::ChainIkSolverVel_pinv velocity_solver_;
@@ -48,31 +61,65 @@ private:
     KDL::JntArray seed_;
   };
 
-  void publish_target();
-  KDL::Vector to_link0(const std::array<double, 3> & point, double z_offset) const;
+  explicit MoveControlContext(rclcpp::Node & node);
 
+  Parameters parameters() const;
+  robot_interfaces::msg::Robot joints_state() const;
+  rclcpp::Logger logger() const;
+
+  KDL::Vector to_link0(const std::array<double, 3> & point, double z_offset) const;
+  KDL::Vector interpolate(
+    const KDL::Vector & start, const KDL::Vector & target, double elapsed, double duration) const;
+
+  void capture_start();
+  void set_joint_targets(
+    const std::array<double, 2> & left, const std::array<double, 2> & right);
+  void set_cartesian_targets(const KDL::Vector & left, const KDL::Vector & right);
+  void move_to(
+    const KDL::Vector & left, const KDL::Vector & right, double elapsed, double duration);
+  void set_additional_effort(const std::array<double, 2> & effort);
+  bool target_reached(double tolerance) const;
+  void publish_target();
+
+  std::array<double, 2> left_joint12_{0.0, 0.0};
+  std::array<double, 2> right_joint12_{0.0, 0.0};
+
+private:
+  rclcpp::Node & node_;
   rclcpp::Publisher<robot_interfaces::msg::Robot>::SharedPtr target_pub_;
   rclcpp::Subscription<robot_interfaces::msg::Robot>::SharedPtr status_sub_;
-  rclcpp::TimerBase::SharedPtr timer_;
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr param_cb_;
-  std::unique_ptr<ArmIKSolver> left_solver_;
-  std::unique_ptr<ArmIKSolver> right_solver_;
+  std::unique_ptr<ArmSolver> left_solver_;
+  std::unique_ptr<ArmSolver> right_solver_;
 
-  std::mutex mutex_;
-  robot_interfaces::msg::Robot joints_state_{};
-  int state_{1};
-  int active_state_{1};
-  std::chrono::steady_clock::time_point lift_start_time_{};
-  double publish_rate_{100.0};
-  double pregrasp_joint1_{0.25};
-  double pregrasp_joint2_{0.15};
-  double lift_height_{0.03};
-  double lift_duration_{1.0};
-  double tool_offset_{0.0595};
-  std::array<double, 3> grasp_target_{0.030752, 0.46, 0.2};
+  mutable std::mutex mutex_;
+  Parameters parameters_;
+  robot_interfaces::msg::Robot joints_state_;
   std::array<double, 3> base_origin_{0.020252, 0.0, 0.0203};
   std::array<double, 6> joint_limits_{0.0, 3.14, -0.36, 3.0, -3.1416, 3.1416};
-  std::array<double, 2> grasp_feedforward_{0.0, 0.0};
+  std::array<double, 2> additional_effort_{0.0, 0.0};
+  KDL::Vector left_start_{};
+  KDL::Vector right_start_{};
+};
+
+class MoveControl : public rclcpp::Node
+{
+public:
+  explicit MoveControl(const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
+
+private:
+  void register_states();
+  void update();
+  void publish_state(const std::string & state_name);
+  static std::string state_name(int state);
+
+  MoveControlContext context_;
+  FSM<MoveControlContext> fsm_;
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr state_pub_;
+  rclcpp::TimerBase::SharedPtr timer_;
+  rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr param_cb_;
+  std::mutex mutex_;
+  int requested_state_{0};
 };
 
 }  // namespace move_control
