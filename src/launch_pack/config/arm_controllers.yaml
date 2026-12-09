@@ -19,14 +19,14 @@ arm_controller:
 
     # EL05 joint1/2 接收 effort 指令，位置环在本控制器内闭环。
     # 额定连续力矩 1.8 N·m；6 N·m 是峰值，不能作为连续限幅。
-    # 仿真整定：该姿态下 kp=20/kd=1.0 稳定裕度最大，位置标准差约 1e-5 rad；
-    # 更高 kp 会在右臂 joint2 的负刚度模态上产生极限环。
-    arm_kp: 20.0
-    arm_kd: 1.0
-    left_joint1_ff: -0.36              # 左大臂零位重力前馈 (N·m)
-    left_joint2_ff: 0.33               # 左小臂零位重力前馈 (N·m)
-    right_joint1_ff: -0.36             # 右大臂零位重力前馈 (N·m)
-    right_joint2_ff: 0.33              # 右小臂零位重力前馈 (N·m)
+    # 提高位置环刚度，同时保留足够阻尼；力矩仍严格限制为连续额定值。
+    arm_kp: 40.0
+    arm_kd: 2.0
+    # move_control 根据KDL逆动力学和实际末端关系下发随姿态变化的重力前馈。
+    left_joint1_ff: 0.0
+    left_joint2_ff: 0.0
+    right_joint1_ff: 0.0
+    right_joint2_ff: 0.0
     arm_effort_limit: 1.8              # EL05 额定连续力矩上限 (N·m)
 
     # 关节位置限幅 (rad)，顺序与控制器关节顺序一致：
@@ -38,9 +38,10 @@ arm_controller:
     torque_filter_gate: 0.8
     omega_filter_gate: 0.8
 
-    # 末端角度由 move_control 节点严格按 joint1 - joint2 计算后通过 /arm_target 下发，
-    # 因此关闭控制器内部的 joint3 运动学覆盖。
+    # 末端角度由 move_control 按实测 joint1 - joint2 闭环更新，
+    # 控制器再根据末端位置执行器实际力矩补偿其 kp 稳态误差。
     joint3_follow_kinematics: false
+    joint3_position_kp: 30.0            # 必须与 MJCF 末端 position actuator 的 kp 一致
 
     # 初始目标必须与 URDF 中 state_interface 的 initial_value 一致，避免启动时关节位置突变。
     initial_gimbal_rad: 0.0

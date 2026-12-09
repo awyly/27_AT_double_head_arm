@@ -17,8 +17,6 @@ namespace arm_controller
       "joint_0", "left_joint1", "left_joint2", "left_joint3", "right_joint1", "right_joint2", "right_joint3"
     };
 
-    constexpr std::array<size_t, 5> kStateJointIndex = {0, 1, 2, 4, 5};
-
     double clamp(double value, double min, double max)
     {
       return std::clamp(value, min, max);
@@ -88,6 +86,7 @@ controller_interface::CallbackReturn ArmController::on_init()
   declare_if_needed("left_joint3_offset", left_joint3_offset_);
   declare_if_needed("right_joint3_offset", right_joint3_offset_);
   declare_if_needed("joint3_follow_kinematics", joint3_follow_kinematics_);
+  declare_if_needed("joint3_position_kp", joint3_position_kp_);
   declare_if_needed("initial_gimbal_rad", initial_gimbal_rad_);
   declare_if_needed("initial_joint1_rad", initial_joint1_rad_);
   declare_if_needed("initial_joint2_rad", initial_joint2_rad_);
@@ -152,6 +151,8 @@ controller_interface::CallbackReturn ArmController::on_init()
           right_joint3_offset_ = param.as_double();
         } else if (name == "joint3_follow_kinematics") {
           joint3_follow_kinematics_ = param.as_bool();
+        } else if (name == "joint3_position_kp") {
+          joint3_position_kp_ = param.as_double();
         } else if (name == "initial_gimbal_rad") {
           initial_gimbal_rad_ = param.as_double();
         } else if (name == "initial_joint1_rad") {
@@ -201,6 +202,7 @@ controller_interface::CallbackReturn ArmController::on_configure(const rclcpp_li
   left_joint3_offset_ = node->get_parameter("left_joint3_offset").as_double();
   right_joint3_offset_ = node->get_parameter("right_joint3_offset").as_double();
   joint3_follow_kinematics_ = node->get_parameter("joint3_follow_kinematics").as_bool();
+  joint3_position_kp_ = node->get_parameter("joint3_position_kp").as_double();
   initial_gimbal_rad_ = node->get_parameter("initial_gimbal_rad").as_double();
   initial_joint1_rad_ = node->get_parameter("initial_joint1_rad").as_double();
   initial_joint2_rad_ = node->get_parameter("initial_joint2_rad").as_double();
@@ -235,14 +237,13 @@ controller_interface::CallbackReturn ArmController::on_deactivate(const rclcpp_l
 
 controller_interface::return_type ArmController::update(const rclcpp::Time &, const rclcpp::Duration &)
 {
-  // joint1/joint2 and the gimbal provide feedback; joint3 is a virtual joint with no feedback.
-  for (size_t s = 0; s < kStateJointIndex.size(); ++s) {
-    auto & state = joint_at(joints_state_, kStateJointIndex[s]);
-    state.rad = static_cast<float>(state_interfaces_[s * 3 + 0].get_value());
+  for (size_t i = 0; i < kJointNames.size(); ++i) {
+    auto & state = joint_at(joints_state_, i);
+    state.rad = static_cast<float>(state_interfaces_[i * 3 + 0].get_value());
     state.omega = static_cast<float>(
-      omega_filter_gate_ * state.omega + (1.0 - omega_filter_gate_) * state_interfaces_[s * 3 + 1].get_value());
+      omega_filter_gate_ * state.omega + (1.0 - omega_filter_gate_) * state_interfaces_[i * 3 + 1].get_value());
     state.torque = static_cast<float>(
-      torque_filter_gate_ * state.torque + (1.0 - torque_filter_gate_) * state_interfaces_[s * 3 + 2].get_value());
+      torque_filter_gate_ * state.torque + (1.0 - torque_filter_gate_) * state_interfaces_[i * 3 + 2].get_value());
   }
 
   std::array<double, 7> command{};
@@ -266,6 +267,7 @@ controller_interface::return_type ArmController::update(const rclcpp::Time &, co
     const double joint3_target = joint3_follow_kinematics_
       ? arm_gain * (targets[0].rad + targets[1].rad) + arm_offset
       : targets[2].rad;
+    const double joint3_command = joint3_target + states[2].torque / joint3_position_kp_;
 
     for (size_t j = 0; j < 2; ++j) {
       const double target_rad = clamp(targets[j].rad, position_min_[offset + j], position_max_[offset + j]);
@@ -277,11 +279,7 @@ controller_interface::return_type ArmController::update(const rclcpp::Time &, co
       command[offset + j] = clamp(effort, -arm_effort_limit_, arm_effort_limit_);
     }
 
-    command[offset + 2] = clamp(joint3_target, position_min_[offset + 2], position_max_[offset + 2]);
-    auto & joint3_state = joint_at(joints_state_, offset + 2);
-    joint3_state.rad = static_cast<float>(command[offset + 2]);
-    joint3_state.omega = 0.0f;
-    joint3_state.torque = 0.0f;
+    command[offset + 2] = clamp(joint3_command, position_min_[offset + 2], position_max_[offset + 2]);
   }
 
   state_publisher_->publish(joints_state_);
@@ -309,8 +307,7 @@ controller_interface::InterfaceConfiguration ArmController::state_interface_conf
 {
   controller_interface::InterfaceConfiguration cfg;
   cfg.type = controller_interface::interface_configuration_type::INDIVIDUAL;
-  for (size_t index : kStateJointIndex) {
-    const auto & name = joints_name_[index];
+  for (const auto & name : joints_name_) {
     cfg.names.push_back(name + "/position");
     cfg.names.push_back(name + "/velocity");
     cfg.names.push_back(name + "/effort");

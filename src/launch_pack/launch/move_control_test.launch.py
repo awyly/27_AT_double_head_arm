@@ -43,7 +43,7 @@ def generate_launch_description():
             "--controller-manager", "/controller_manager",
             "-p", controller_config_file,
         ],
-        output="screen",        
+        output="screen",
     )
 
     move_control_test = Node(

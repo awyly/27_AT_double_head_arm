@@ -74,6 +74,7 @@ namespace arm_controller
     double left_joint3_offset_{0.0};
     double right_joint3_offset_{0.0};
     bool joint3_follow_kinematics_{true};
+    double joint3_position_kp_{30.0};
   };
 }  
 

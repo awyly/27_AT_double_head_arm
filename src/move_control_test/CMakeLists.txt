@@ -16,7 +16,7 @@ find_package(rcl_interfaces REQUIRED)
 find_package(robot_interfaces REQUIRED)
 
 add_executable(move_control_test_node
-  src/move_control.cpp
+  src/move_control_test.cpp
 )
 
 target_include_directories(move_control_test_node PUBLIC
