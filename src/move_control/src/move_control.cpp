@@ -92,6 +92,7 @@ MoveControl::MoveControl(const rclcpp::NodeOptions & options)
   pregrasp_joint1_ = declare_parameter<double>("pregrasp_joint1", 0.25);
   pregrasp_joint2_ = declare_parameter<double>("pregrasp_joint2", 0.15);
   lift_height_ = declare_parameter<double>("lift_height", 0.03);
+  lift_duration_ = declare_parameter<double>("lift_duration", 1.0);
   tool_offset_ = declare_parameter<double>("tool_offset", 0.0595);
 
   const auto grasp_ff = declare_parameter<std::vector<double>>(
@@ -135,6 +136,7 @@ MoveControl::MoveControl(const rclcpp::NodeOptions & options)
     [this](const std::vector<rclcpp::Parameter> & params) {
       rcl_interfaces::msg::SetParametersResult result;
       result.successful = true;
+      std::lock_guard<std::mutex> lock(mutex_);
       for (const auto & param : params) {
         const auto & name = param.get_name();
         if (name == "state") {
@@ -148,6 +150,8 @@ MoveControl::MoveControl(const rclcpp::NodeOptions & options)
           pregrasp_joint2_ = param.as_double();
         } else if (name == "lift_height") {
           lift_height_ = param.as_double();
+        } else if (name == "lift_duration") {
+          lift_duration_ = param.as_double();
         } else if (name == "tool_offset") {
           tool_offset_ = param.as_double();
         } else if (name == "grasp_feedforward") {
@@ -181,24 +185,39 @@ KDL::Vector MoveControl::to_link0(
 
 void MoveControl::publish_target()
 {
+  const auto now = std::chrono::steady_clock::now();
   int state;
   double pregrasp_joint1;
   double pregrasp_joint2;
   double lift_height;
+  double lift_duration;
+  double lift_progress{0.0};
   double tool_offset;
   std::array<double, 3> grasp_target;
   std::array<double, 2> grasp_feedforward;
   robot_interfaces::msg::Robot joints_state;
   {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (state_ != active_state_) {
+      if (state_ == 4) {
+        lift_start_time_ = now;
+      }
+      active_state_ = state_;
+    }
     state = state_;
     pregrasp_joint1 = pregrasp_joint1_;
     pregrasp_joint2 = pregrasp_joint2_;
     lift_height = lift_height_;
+    lift_duration = lift_duration_;
     tool_offset = tool_offset_;
     grasp_target = grasp_target_;
     grasp_feedforward = grasp_feedforward_;
     joints_state = joints_state_;
+    if (state == 4) {
+      const double elapsed = std::chrono::duration<double>(now - lift_start_time_).count();
+      const double time_ratio = std::min(1.0, elapsed / lift_duration);
+      lift_progress = time_ratio * time_ratio * (3.0 - 2.0 * time_ratio);
+    }
   }
 
   std::array<double, 2> left_joint12{};
@@ -227,8 +246,9 @@ void MoveControl::publish_target()
       const auto right_target = std::array<double, 3>{
         grasp_target[0], -grasp_target[1], grasp_target[2]
       };
-      left_joint12 = left_solver_->solve(to_link0(grasp_target, tool_offset + lift_height));
-      right_joint12 = right_solver_->solve(to_link0(right_target, tool_offset + lift_height));
+      const double lift_offset = lift_height * lift_progress;
+      left_joint12 = left_solver_->solve(to_link0(grasp_target, tool_offset + lift_offset));
+      right_joint12 = right_solver_->solve(to_link0(right_target, tool_offset + lift_offset));
       feedforward = grasp_feedforward;
       break;
     }

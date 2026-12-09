@@ -2,6 +2,7 @@
 #define MOVE_CONTROL__MOVE_CONTROL_HPP_
 
 #include <array>
+#include <chrono>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -60,10 +61,13 @@ private:
   std::mutex mutex_;
   robot_interfaces::msg::Robot joints_state_{};
   int state_{1};
+  int active_state_{1};
+  std::chrono::steady_clock::time_point lift_start_time_{};
   double publish_rate_{100.0};
   double pregrasp_joint1_{0.25};
   double pregrasp_joint2_{0.15};
   double lift_height_{0.03};
+  double lift_duration_{1.0};
   double tool_offset_{0.0595};
   std::array<double, 3> grasp_target_{0.030752, 0.46, 0.2};
   std::array<double, 3> base_origin_{0.020252, 0.0, 0.0203};
