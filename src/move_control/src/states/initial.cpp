@@ -14,7 +14,7 @@ bool InitialState::enter(MoveControlContext * context, const std::string & last_
   context->set_joint_targets({0.0, 0.0}, {0.0, 0.0});
   context->set_additional_effort({0.0, 0.0});
   begin();
-  RCLCPP_INFO(context->logger(), "Entered INITIAL state");
+  RCLCPP_INFO(context->logger(), "机械臂初始化完成");
   return true;
 }
 

@@ -15,7 +15,7 @@ bool GraspState::enter(MoveControlContext * context, const std::string & last_st
   context->set_additional_effort(context->parameters().grasp_feedforward);
   begin();
   suction_request_sent_ = false;
-  RCLCPP_INFO(context->logger(), "Entered GRASP state");
+  RCLCPP_INFO(context->logger(), "吸盘启动，开始抓取物块");
   return true;
 }
 

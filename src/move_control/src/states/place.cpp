@@ -18,7 +18,7 @@ bool PlaceState::enter(MoveControlContext * context, const std::string & last_st
   context->capture_start();
   context->set_additional_effort({0.0, 0.0});
   begin();
-  RCLCPP_INFO(context->logger(), "Entered PLACE state");
+  RCLCPP_INFO(context->logger(), "吸盘关闭,进入放置状态");
   return true;
 }
 

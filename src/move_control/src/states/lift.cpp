@@ -25,7 +25,7 @@ bool LiftState::enter(MoveControlContext * context, const std::string & last_sta
   context->capture_start();
   context->set_additional_effort(context->parameters().grasp_feedforward);
   begin();
-  RCLCPP_INFO(context->logger(), "Entered LIFT state");
+  RCLCPP_INFO(context->logger(), "进入抬升阶段");
   return true;
 }
 
