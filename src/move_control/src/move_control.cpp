@@ -97,6 +97,10 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
   parameters_.move_duration = node_.declare_parameter<double>("move_duration", 2.0);
   parameters_.lift_duration = node_.declare_parameter<double>("lift_duration", 1.0);
   parameters_.tool_offset = node_.declare_parameter<double>("tool_offset", 0.0595);
+  parameters_.pregrasp_joints[0] =
+    node_.declare_parameter<double>("pregrasp_joint1", 0.785398);
+  parameters_.pregrasp_joints[1] =
+    node_.declare_parameter<double>("pregrasp_joint2", 0.4);
 
   const auto grasp_target = node_.declare_parameter<std::vector<double>>(
     "grasp_target", std::vector<double>{-0.46, -0.7, 0.2});
@@ -156,6 +160,16 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
           parameters_.lift_duration = param.as_double();
         } else if (name == "tool_offset") {
           parameters_.tool_offset = param.as_double();
+        } else if (name == "pregrasp_joint1") {
+          const double value = param.as_double();
+          if (value < 0.0 || value > 1.22173) {
+            result.successful = false;
+            result.reason = "pregrasp_joint1 must be within 0..70 degrees";
+            continue;
+          }
+          parameters_.pregrasp_joints[0] = value;
+        } else if (name == "pregrasp_joint2") {
+          parameters_.pregrasp_joints[1] = param.as_double();
         } else if (name == "grasp_target") {
           const auto value = param.as_double_array();
           parameters_.grasp_target = {value[0], value[1], value[2]};
@@ -220,6 +234,8 @@ void MoveControlContext::capture_start()
   const auto & right = state.arms[1].joints;
   left_start_ = left_solver_->forward(left[0].rad, left[1].rad, left[2].rad);
   right_start_ = right_solver_->forward(right[0].rad, right[1].rad, right[2].rad);
+  left_joint_start_ = {left[0].rad, left[1].rad};
+  right_joint_start_ = {right[0].rad, right[1].rad};
 }
 
 void MoveControlContext::set_joint_targets(
@@ -242,6 +258,21 @@ void MoveControlContext::move_to(
   set_cartesian_targets(
     interpolate(left_start_, left, elapsed, duration),
     interpolate(right_start_, right, elapsed, duration));
+}
+
+void MoveControlContext::move_joints_to(
+  const std::array<double, 2> & left, const std::array<double, 2> & right,
+  double elapsed, double duration)
+{
+  const double time_ratio = std::clamp(elapsed / duration, 0.0, 1.0);
+  const double progress = time_ratio * time_ratio * (3.0 - 2.0 * time_ratio);
+  std::array<double, 2> left_target;
+  std::array<double, 2> right_target;
+  for (size_t i = 0; i < left_target.size(); ++i) {
+    left_target[i] = left_joint_start_[i] * (1.0 - progress) + left[i] * progress;
+    right_target[i] = right_joint_start_[i] * (1.0 - progress) + right[i] * progress;
+  }
+  set_joint_targets(left_target, right_target);
 }
 
 void MoveControlContext::set_additional_effort(const std::array<double, 2> & effort)

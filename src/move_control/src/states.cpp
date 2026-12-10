@@ -89,11 +89,12 @@ bool PreGraspState::enter(MoveControlContext * context, const std::string & last
 std::string PreGraspState::update(MoveControlContext * context)
 {
   const auto parameters = context->parameters();
-  const auto left_target = context->to_link0(
-    parameters.grasp_target, parameters.tool_offset + parameters.pregrasp_height);
-  const auto right_target = context->to_link0(
-    context->mirror(parameters.grasp_target), parameters.tool_offset + parameters.pregrasp_height);
-  context->move_to(left_target, right_target, elapsed(), parameters.move_duration);
+  const double pregrasp_joint1 = std::clamp(parameters.pregrasp_joints[0], 0.0, 1.22173);
+  const std::array<double, 2> pregrasp_joints = {
+    pregrasp_joint1, parameters.pregrasp_joints[1]
+  };
+  context->move_joints_to(
+    pregrasp_joints, pregrasp_joints, elapsed(), parameters.move_duration);
   return ready_to_transition(context, parameters.move_duration, kPositionTolerance) ?
          "grasp" : name();
 }
@@ -218,22 +219,18 @@ std::string ReturnState::update(MoveControlContext * context)
     parameters.place_target, parameters.tool_offset + above_offset);
   const auto right_above = context->to_link0(
     context->mirror(parameters.place_target), parameters.tool_offset + above_offset);
-  const auto left_pregrasp = context->to_link0(
-    parameters.grasp_target, parameters.tool_offset + parameters.pregrasp_height);
-  const auto right_pregrasp = context->to_link0(
-    context->mirror(parameters.grasp_target), parameters.tool_offset + parameters.pregrasp_height);
+  const double pregrasp_joint1 = std::clamp(parameters.pregrasp_joints[0], 0.0, 1.22173);
+  const std::array<double, 2> pregrasp_joints = {
+    pregrasp_joint1, parameters.pregrasp_joints[1]
+  };
 
   const double state_elapsed = elapsed();
   if (state_elapsed <= parameters.lift_duration) {
     context->move_to(left_above, right_above, state_elapsed, parameters.lift_duration);
   } else {
-    context->set_cartesian_targets(
-      context->interpolate(
-        left_above, left_pregrasp, state_elapsed - parameters.lift_duration,
-        parameters.move_duration),
-      context->interpolate(
-        right_above, right_pregrasp, state_elapsed - parameters.lift_duration,
-        parameters.move_duration));
+    context->move_joints_to(
+      pregrasp_joints, pregrasp_joints,
+      state_elapsed - parameters.lift_duration, parameters.move_duration);
   }
   const double duration = parameters.lift_duration + parameters.move_duration;
   return ready_to_transition(context, duration, kPositionTolerance) ? "pregrasp" : name();

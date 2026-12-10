@@ -34,6 +34,7 @@ public:
     double move_duration{2.0};
     double lift_duration{1.0};
     double tool_offset{0.0595};
+    std::array<double, 2> pregrasp_joints{0.785398, 0.4};
     std::array<double, 3> grasp_target{-0.46, -0.7, 0.2};
     std::array<double, 3> place_target{0.030752, 0.25, 0.2};
     std::array<double, 2> grasp_feedforward{0.0, 0.0};
@@ -78,6 +79,9 @@ private:
   void set_cartesian_targets(const KDL::Vector & left, const KDL::Vector & right);
   void move_to(
     const KDL::Vector & left, const KDL::Vector & right, double elapsed, double duration);
+  void move_joints_to(
+    const std::array<double, 2> & left, const std::array<double, 2> & right,
+    double elapsed, double duration);
   void set_additional_effort(const std::array<double, 2> & effort);
   bool target_reached(double tolerance) const;
   void publish_target();
@@ -101,6 +105,8 @@ private:
   std::array<double, 2> additional_effort_{0.0, 0.0};
   KDL::Vector left_start_{};
   KDL::Vector right_start_{};
+  std::array<double, 2> left_joint_start_{0.0, 0.0};
+  std::array<double, 2> right_joint_start_{0.0, 0.0};
 };
 
 class MoveControl : public rclcpp::Node
