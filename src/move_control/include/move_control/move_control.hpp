@@ -34,7 +34,7 @@ public:
     double move_duration{2.0};
     double lift_duration{1.0};
     double tool_offset{0.0595};
-    std::array<double, 3> grasp_target{0.030752, 0.46, 0.2};
+    std::array<double, 3> grasp_target{-0.46, -0.7, 0.2};
     std::array<double, 3> place_target{0.030752, 0.25, 0.2};
     std::array<double, 2> grasp_feedforward{0.0, 0.0};
   };
@@ -68,6 +68,7 @@ private:
   rclcpp::Logger logger() const;
 
   KDL::Vector to_link0(const std::array<double, 3> & point, double z_offset) const;
+  std::array<double, 3> mirror(const std::array<double, 3> & point) const;
   KDL::Vector interpolate(
     const KDL::Vector & start, const KDL::Vector & target, double elapsed, double duration) const;
 
@@ -95,7 +96,7 @@ private:
   mutable std::mutex mutex_;
   Parameters parameters_;
   robot_interfaces::msg::Robot joints_state_;
-  std::array<double, 3> base_origin_{0.020252, 0.0, 0.0203};
+  std::array<double, 3> base_origin_{0.0, -0.69997825, 0.0203};
   std::array<double, 6> joint_limits_{0.0, 3.14, -0.36, 3.0, -3.1416, 3.1416};
   std::array<double, 2> additional_effort_{0.0, 0.0};
   KDL::Vector left_start_{};

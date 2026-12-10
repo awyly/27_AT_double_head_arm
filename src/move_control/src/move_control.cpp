@@ -99,7 +99,7 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
   parameters_.tool_offset = node_.declare_parameter<double>("tool_offset", 0.0595);
 
   const auto grasp_target = node_.declare_parameter<std::vector<double>>(
-    "grasp_target", std::vector<double>{0.030752, 0.46, 0.2});
+    "grasp_target", std::vector<double>{-0.46, -0.7, 0.2});
   parameters_.grasp_target = {grasp_target[0], grasp_target[1], grasp_target[2]};
 
   const auto place_target = node_.declare_parameter<std::vector<double>>(
@@ -111,7 +111,7 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
   parameters_.grasp_feedforward = {grasp_feedforward[0], grasp_feedforward[1]};
 
   const auto origin = node_.declare_parameter<std::vector<double>>(
-    "base_origin", std::vector<double>{0.020252, 0.0, 0.0203});
+    "base_origin", std::vector<double>{0.0, -0.69997825, 0.0203});
   base_origin_ = {origin[0], origin[1], origin[2]};
 
   const auto limits = node_.declare_parameter<std::vector<double>>(
@@ -191,10 +191,18 @@ rclcpp::Logger MoveControlContext::logger() const
 KDL::Vector MoveControlContext::to_link0(
   const std::array<double, 3> & point, double z_offset) const
 {
-  return KDL::Vector(
-    -(point[0] - base_origin_[0]),
-    -(point[1] - base_origin_[1]),
-    point[2] + z_offset - base_origin_[2]);
+  const double dx = point[0] - base_origin_[0];
+  const double dy = point[1] - base_origin_[1];
+  return KDL::Vector(-dy, dx, point[2] + z_offset - base_origin_[2]);
+}
+
+std::array<double, 3> MoveControlContext::mirror(const std::array<double, 3> & point) const
+{
+  return {
+    2.0 * base_origin_[0] - point[0],
+    2.0 * base_origin_[1] - point[1],
+    point[2]
+  };
 }
 
 KDL::Vector MoveControlContext::interpolate(

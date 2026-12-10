@@ -12,7 +12,7 @@ find_package(ament_cmake REQUIRED)
 # find_package(<dependency> REQUIRED)
 
 install(
-  DIRECTORY model config
+  DIRECTORY model config assets
   DESTINATION share/${PROJECT_NAME}/
 )
 

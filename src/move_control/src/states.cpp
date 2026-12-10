@@ -11,11 +11,6 @@ namespace
 constexpr double kPositionTolerance = 0.005;
 constexpr double kSettleTime = 0.3;
 
-std::array<double, 3> mirror(const std::array<double, 3> & point)
-{
-  return {point[0], -point[1], point[2]};
-}
-
 double transfer_height(const MoveControlContext::Parameters & parameters)
 {
   return std::max(parameters.grasp_target[2], parameters.place_target[2]) + parameters.lift_height;
@@ -97,7 +92,7 @@ std::string PreGraspState::update(MoveControlContext * context)
   const auto left_target = context->to_link0(
     parameters.grasp_target, parameters.tool_offset + parameters.pregrasp_height);
   const auto right_target = context->to_link0(
-    mirror(parameters.grasp_target), parameters.tool_offset + parameters.pregrasp_height);
+    context->mirror(parameters.grasp_target), parameters.tool_offset + parameters.pregrasp_height);
   context->move_to(left_target, right_target, elapsed(), parameters.move_duration);
   return ready_to_transition(context, parameters.move_duration, kPositionTolerance) ?
          "grasp" : name();
@@ -123,7 +118,7 @@ std::string GraspState::update(MoveControlContext * context)
   const auto parameters = context->parameters();
   const auto left_target = context->to_link0(parameters.grasp_target, parameters.tool_offset);
   const auto right_target = context->to_link0(
-    mirror(parameters.grasp_target), parameters.tool_offset);
+    context->mirror(parameters.grasp_target), parameters.tool_offset);
   context->move_to(left_target, right_target, elapsed(), parameters.lift_duration);
   return ready_to_transition(context, parameters.lift_duration, kPositionTolerance) ?
          "lift" : name();
@@ -151,7 +146,7 @@ std::string LiftState::update(MoveControlContext * context)
   const auto left_target = context->to_link0(
     parameters.grasp_target, parameters.tool_offset + lift_offset);
   const auto right_target = context->to_link0(
-    mirror(parameters.grasp_target), parameters.tool_offset + lift_offset);
+    context->mirror(parameters.grasp_target), parameters.tool_offset + lift_offset);
   context->move_to(left_target, right_target, elapsed(), parameters.lift_duration);
   return ready_to_transition(context, parameters.lift_duration, kPositionTolerance) ?
          "place" : name();
@@ -179,10 +174,10 @@ std::string PlaceState::update(MoveControlContext * context)
   const auto left_above = context->to_link0(
     parameters.place_target, parameters.tool_offset + above_offset);
   const auto right_above = context->to_link0(
-    mirror(parameters.place_target), parameters.tool_offset + above_offset);
+    context->mirror(parameters.place_target), parameters.tool_offset + above_offset);
   const auto left_place = context->to_link0(parameters.place_target, parameters.tool_offset);
   const auto right_place = context->to_link0(
-    mirror(parameters.place_target), parameters.tool_offset);
+    context->mirror(parameters.place_target), parameters.tool_offset);
 
   const double state_elapsed = elapsed();
   if (state_elapsed <= parameters.move_duration) {
@@ -222,11 +217,11 @@ std::string ReturnState::update(MoveControlContext * context)
   const auto left_above = context->to_link0(
     parameters.place_target, parameters.tool_offset + above_offset);
   const auto right_above = context->to_link0(
-    mirror(parameters.place_target), parameters.tool_offset + above_offset);
+    context->mirror(parameters.place_target), parameters.tool_offset + above_offset);
   const auto left_pregrasp = context->to_link0(
     parameters.grasp_target, parameters.tool_offset + parameters.pregrasp_height);
   const auto right_pregrasp = context->to_link0(
-    mirror(parameters.grasp_target), parameters.tool_offset + parameters.pregrasp_height);
+    context->mirror(parameters.grasp_target), parameters.tool_offset + parameters.pregrasp_height);
 
   const double state_elapsed = elapsed();
   if (state_elapsed <= parameters.lift_duration) {

@@ -33,7 +33,7 @@
   </contact>
 
   <worldbody>
-    <body name="base_link">
+    <body name="base_link" pos="0.00002175 -0.72023025 0" quat="0.70710678 0 0 0.70710678">
       <inertial pos="-0.003401 0.0001089 0.0037758" quat="0.70710546 -0.00022580196 -0.70710803 -0.00022587226" mass="0.50348" diaginertia="0.001081 0.00063894008 0.00045185992"/>
       <geom quat="1 0 0 0" type="mesh" rgba="0.69804 0.69804 0.69804 1" mesh="base_link"/>
       <body name="link_0" pos="0.020252 2.175e-05 0.0203" quat="-3.67321e-06 0 0 1">
