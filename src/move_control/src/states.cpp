@@ -162,7 +162,7 @@ bool PlaceState::enter(MoveControlContext * context, const std::string & last_st
 {
   (void)last_state;
   context->capture_start();
-  context->set_additional_effort(context->parameters().grasp_feedforward);
+  context->set_additional_effort({0.0, 0.0});
   begin();
   RCLCPP_INFO(context->logger(), "Entered PLACE state");
   return true;
@@ -171,69 +171,13 @@ bool PlaceState::enter(MoveControlContext * context, const std::string & last_st
 std::string PlaceState::update(MoveControlContext * context)
 {
   const auto parameters = context->parameters();
-  const double above_offset = transfer_height(parameters) - parameters.place_target[2];
-  const auto left_above = context->to_link0(
-    parameters.place_target, parameters.tool_offset + above_offset);
-  const auto right_above = context->to_link0(
-    context->mirror(parameters.place_target), parameters.tool_offset + above_offset);
-  const auto left_place = context->to_link0(parameters.place_target, parameters.tool_offset);
-  const auto right_place = context->to_link0(
-    context->mirror(parameters.place_target), parameters.tool_offset);
-
-  const double state_elapsed = elapsed();
-  if (state_elapsed <= parameters.move_duration) {
-    context->move_to(left_above, right_above, state_elapsed, parameters.move_duration);
-  } else {
-    context->set_cartesian_targets(
-      context->interpolate(
-        left_above, left_place, state_elapsed - parameters.move_duration,
-        parameters.lift_duration),
-      context->interpolate(
-        right_above, right_place, state_elapsed - parameters.move_duration,
-        parameters.lift_duration));
-  }
-  const double duration = parameters.move_duration + parameters.lift_duration;
-  return ready_to_transition(context, duration, kPositionTolerance) ? "return" : name();
-}
-
-ReturnState::ReturnState()
-: SettlingState("return", kSettleTime)
-{
-}
-
-bool ReturnState::enter(MoveControlContext * context, const std::string & last_state)
-{
-  (void)last_state;
-  context->capture_start();
-  context->set_additional_effort(context->parameters().grasp_feedforward);
-  begin();
-  RCLCPP_INFO(context->logger(), "Entered RETURN state");
-  return true;
-}
-
-std::string ReturnState::update(MoveControlContext * context)
-{
-  const auto parameters = context->parameters();
-  const double above_offset = transfer_height(parameters) - parameters.place_target[2];
-  const auto left_above = context->to_link0(
-    parameters.place_target, parameters.tool_offset + above_offset);
-  const auto right_above = context->to_link0(
-    context->mirror(parameters.place_target), parameters.tool_offset + above_offset);
   const double pregrasp_joint1 = std::clamp(parameters.pregrasp_joints[0], 0.0, 1.22173);
   const std::array<double, 2> pregrasp_joints = {
     pregrasp_joint1, parameters.pregrasp_joints[1]
   };
-
-  const double state_elapsed = elapsed();
-  if (state_elapsed <= parameters.lift_duration) {
-    context->move_to(left_above, right_above, state_elapsed, parameters.lift_duration);
-  } else {
-    context->move_joints_to(
-      pregrasp_joints, pregrasp_joints,
-      state_elapsed - parameters.lift_duration, parameters.move_duration);
-  }
-  const double duration = parameters.lift_duration + parameters.move_duration;
-  return ready_to_transition(context, duration, kPositionTolerance) ? "pregrasp" : name();
+  context->move_joints_to(
+    pregrasp_joints, pregrasp_joints, elapsed(), parameters.move_duration);
+  return name();
 }
 
 }  // namespace move_control

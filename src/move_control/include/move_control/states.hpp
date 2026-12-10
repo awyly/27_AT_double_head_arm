@@ -67,14 +67,6 @@ public:
   std::string update(MoveControlContext * context) override;
 };
 
-class ReturnState : public SettlingState
-{
-public:
-  ReturnState();
-  bool enter(MoveControlContext * context, const std::string & last_state) override;
-  std::string update(MoveControlContext * context) override;
-};
-
 }  // namespace move_control
 
 #endif  // MOVE_CONTROL__STATES_HPP_

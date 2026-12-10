@@ -336,7 +336,7 @@ MoveControl::MoveControl(const rclcpp::NodeOptions & options)
   rcl_interfaces::msg::ParameterDescriptor state_descriptor;
   rcl_interfaces::msg::IntegerRange state_range;
   state_range.from_value = 1;
-  state_range.to_value = 6;
+  state_range.to_value = 5;
   state_range.step = 1;
   state_descriptor.integer_range.push_back(state_range);
   declare_parameter<int>("state", 1, state_descriptor);
@@ -372,7 +372,6 @@ void MoveControl::register_states()
   fsm_.register_state(std::make_unique<GraspState>());
   fsm_.register_state(std::make_unique<LiftState>());
   fsm_.register_state(std::make_unique<PlaceState>());
-  fsm_.register_state(std::make_unique<ReturnState>());
 }
 
 std::string MoveControl::state_name(int state)
@@ -383,7 +382,6 @@ std::string MoveControl::state_name(int state)
     case 3: return "grasp";
     case 4: return "lift";
     case 5: return "place";
-    case 6: return "return";
     default: return "";
   }
 }
