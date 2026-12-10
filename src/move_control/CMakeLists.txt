@@ -22,7 +22,12 @@ find_package(Eigen3 REQUIRED)
 
 add_executable(move_control_node
   src/move_control.cpp
-  src/states.cpp
+  src/states/grasp.cpp
+  src/states/initial.cpp
+  src/states/lift.cpp
+  src/states/place.cpp
+  src/states/pregrasp.cpp
+  src/states/settling.cpp
   src/main.cpp
 )
 

@@ -7,7 +7,11 @@
 #include <kdl_parser/kdl_parser.hpp>
 #include <rcl_interfaces/msg/integer_range.hpp>
 
-#include "move_control/states.hpp"
+#include "move_control/states/grasp.hpp"
+#include "move_control/states/initial.hpp"
+#include "move_control/states/lift.hpp"
+#include "move_control/states/place.hpp"
+#include "move_control/states/pregrasp.hpp"
 
 namespace move_control
 {
