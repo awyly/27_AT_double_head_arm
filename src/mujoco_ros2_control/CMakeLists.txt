@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.16)
 
 project(mujoco_ros2_control)
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 find_package(ros2_control_cmake REQUIRED)
 
 # find dependencies
@@ -17,6 +19,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(hardware_interface REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(pluginlib REQUIRED)
+find_package(rcl_interfaces REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
 find_package(realtime_tools REQUIRED)
@@ -149,6 +152,7 @@ add_library(mujoco_ros2_control_plugins_impl SHARED
   src/plugins/camera_plugin.cpp
   src/plugins/mujoco_3d_lidar_plugin.cpp
   src/plugins/rangefinder_lidar_plugin.cpp
+  src/plugins/suction_cup_plugin.cpp
 )
 target_include_directories(mujoco_ros2_control_plugins_impl PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -162,11 +166,13 @@ target_link_libraries(mujoco_ros2_control_plugins_impl PUBLIC
   pluginlib::pluginlib
   realtime_tools::realtime_tools
   ${geometry_msgs_TARGETS}
+  ${rcl_interfaces_TARGETS}
   ${sensor_msgs_TARGETS}
   ${std_msgs_TARGETS}
   ${std_srvs_TARGETS}
   ${visualization_msgs_TARGETS}
   ${MUJOCO_ROS2_CONTROL_TYPESUPPORT}
+  mujoco::mujoco
   glfw
   OpenGL::EGL
   OpenGL::OpenGL
@@ -239,6 +245,7 @@ ament_export_dependencies(
   hardware_interface
   transmission_interface
   rclcpp
+  rcl_interfaces
   rclcpp_lifecycle
   realtime_tools
   rosgraph_msgs

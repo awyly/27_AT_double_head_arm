@@ -198,4 +198,22 @@
       <geom name="bar_right_stripe_4" type="cylinder" fromto="0.2175 0 0.1625 0.3625 0 0.1625" size="0.0375" rgba="0.95 0.85 0.08 1" />
     </body>
   </worldbody>
+  <equality>
+    <weld name="left_suction_box_food_0_weld" body1="left_link3" body2="box_food_0" active="false" />
+    <weld name="left_suction_box_tool_0_weld" body1="left_link3" body2="box_tool_0" active="false" />
+    <weld name="left_suction_box_instrument_0_weld" body1="left_link3" body2="box_instrument_0" active="false" />
+    <weld name="left_suction_box_medicine_0_weld" body1="left_link3" body2="box_medicine_0" active="false" />
+    <weld name="left_suction_box_instrument_1_weld" body1="left_link3" body2="box_instrument_1" active="false" />
+    <weld name="left_suction_box_food_1_weld" body1="left_link3" body2="box_food_1" active="false" />
+    <weld name="left_suction_box_medicine_1_weld" body1="left_link3" body2="box_medicine_1" active="false" />
+    <weld name="left_suction_box_tool_1_weld" body1="left_link3" body2="box_tool_1" active="false" />
+    <weld name="right_suction_box_food_0_weld" body1="right_link3" body2="box_food_0" active="false" />
+    <weld name="right_suction_box_tool_0_weld" body1="right_link3" body2="box_tool_0" active="false" />
+    <weld name="right_suction_box_instrument_0_weld" body1="right_link3" body2="box_instrument_0" active="false" />
+    <weld name="right_suction_box_medicine_0_weld" body1="right_link3" body2="box_medicine_0" active="false" />
+    <weld name="right_suction_box_instrument_1_weld" body1="right_link3" body2="box_instrument_1" active="false" />
+    <weld name="right_suction_box_food_1_weld" body1="right_link3" body2="box_food_1" active="false" />
+    <weld name="right_suction_box_medicine_1_weld" body1="right_link3" body2="box_medicine_1" active="false" />
+    <weld name="right_suction_box_tool_1_weld" body1="right_link3" body2="box_tool_1" active="false" />
+  </equality>
 </mujoco>

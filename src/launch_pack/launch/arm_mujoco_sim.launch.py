@@ -11,6 +11,7 @@ def generate_launch_description():
 
     mjcf_file = os.path.join(model_pack_path, "model", "scene.xml")
     urdf_file = os.path.join(model_pack_path, "model", "double_head_arm.urdf")
+    plugin_config_file = os.path.join(model_pack_path, "config", "mujoco_plugins.yaml")
     controller_config_file = os.path.join(
         launch_pack_path, "config", "arm_controllers.yaml"
     )
@@ -22,6 +23,9 @@ def generate_launch_description():
     # headless 在 URDF 中已是 false，无需替换。
     robot_desc = robot_desc.replace(
         "$(find double_head_arm)/model/scene.xml", mjcf_file
+    )
+    robot_desc = robot_desc.replace(
+        "$(find double_head_arm)/config/mujoco_plugins.yaml", plugin_config_file
     )
 
     mujoco = Node(

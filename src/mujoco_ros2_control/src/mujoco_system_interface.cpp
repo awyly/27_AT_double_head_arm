@@ -375,6 +375,27 @@ MujocoSystemInterface::on_init(const hardware_interface::HardwareComponentInterf
     node_options_arguments.push_back(pids_config_file.value());
     node_options.arguments(node_options_arguments);
   }
+
+  const auto mujoco_plugins_config_file = get_hardware_parameter(get_hardware_info(), "mujoco_plugins_config_file");
+  if (mujoco_plugins_config_file.has_value())
+  {
+    std::string config_file_path = mujoco_plugins_config_file.value();
+    config_file_path.erase(0, config_file_path.find_first_not_of(" \t\n\r\f\v"));
+    config_file_path.erase(config_file_path.find_last_not_of(" \t\n\r\f\v") + 1);
+
+    if (!std::filesystem::exists(config_file_path))
+    {
+      RCLCPP_FATAL(get_logger(), "MuJoCo plugins config file '%s' does not exist!", config_file_path.c_str());
+      return hardware_interface::CallbackReturn::ERROR;
+    }
+
+    RCLCPP_INFO(get_logger(), "Loading MuJoCo plugin parameters from: '%s'", config_file_path.c_str());
+    auto node_options_arguments = node_options.arguments();
+    node_options_arguments.push_back(RCL_ROS_ARGS_FLAG);
+    node_options_arguments.push_back(RCL_PARAM_FILE_FLAG);
+    node_options_arguments.push_back(config_file_path);
+    node_options.arguments(node_options_arguments);
+  }
   RCLCPP_INFO(get_logger(), "Constructing node and executor...");
   executor_ = std::make_unique<rclcpp::executors::MultiThreadedExecutor>();
   mujoco_node_ = std::make_shared<rclcpp::Node>("mujoco_ros2_control_node", node_options);
@@ -2559,7 +2580,15 @@ void MujocoSystemInterface::load_mujoco_plugins()
   simulation_->set_pre_step_callback([this](mjData* data) {
     for (auto& plugin : plugin_instances_)
     {
-      plugin->pre_step(data);
+      if (auto* model_access_plugin =
+              dynamic_cast<mujoco_ros2_control_plugins::MuJoCoModelAccessPlugin*>(plugin.get()))
+      {
+        model_access_plugin->pre_step_with_model(simulation_->model(), data);
+      }
+      else
+      {
+        plugin->pre_step(data);
+      }
     }
   });
 }

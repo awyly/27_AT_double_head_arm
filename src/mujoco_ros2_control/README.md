@@ -43,6 +43,18 @@ control_node = Node(
 
 For the full plugin parameter reference, joint control modes, gripper/mimic joint setup, sensors (FTS, IMU), cameras, and lidar configuration, see the [hardware interface documentation](docs/hardware_interface.rst).
 
+### Suction cup control
+
+The double-head-arm simulation exposes `mujoco_plugins.left_suction.attached` and
+`mujoco_plugins.right_suction.attached` as boolean parameters on
+`/mujoco_ros2_control_node`. Change either parameter from rqt's parameter panel or with
+`ros2 param set /mujoco_ros2_control_node mujoco_plugins.left_suction.attached true`.
+Setting it to `false` releases the object. Setting it to `true` is accepted only while that cup
+is in contact with a configured object; otherwise the parameter update is rejected.
+
+The move-control state selection remains manual. Once state 3 reaches and settles at the grasp
+target, it requests suction on for both cups. Entering state 5 requests release for both cups.
+
 ## Simulation Topics and Services
 
 The simulator exposes ROS 2 topics and services for interacting with the simulation at runtime (pause, reset, step-by-step control, etc.).

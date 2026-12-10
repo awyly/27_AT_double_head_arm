@@ -73,4 +73,13 @@
          base_class_type="mujoco_ros2_control_plugins::MuJoCoROS2ControlPluginBase">
     <description>[Deprecated] Wraps MuJoCo rangefinder sensors as ROS 2 LaserScan publishers.</description>
   </class>
+  <class name="mujoco_ros2_control_plugins/SuctionCupPlugin"
+         type="mujoco_ros2_control_plugins::SuctionCupPlugin"
+         base_class_type="mujoco_ros2_control_plugins::MuJoCoROS2ControlPluginBase">
+    <description>
+      Enables or disables a preallocated MuJoCo weld equality after checking suction-cup contact.
+      The `mujoco_plugins.&lt;instance&gt;.attached` boolean parameter controls one independently
+      controlled cup.
+    </description>
+  </class>
 </library>

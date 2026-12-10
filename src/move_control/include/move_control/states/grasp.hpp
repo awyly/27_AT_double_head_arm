@@ -12,6 +12,9 @@ public:
   GraspState();
   bool enter(MoveControlContext * context, const std::string & last_state) override;
   std::string update(MoveControlContext * context) override;
+
+private:
+  bool suction_request_sent_{false};
 };
 
 }  // namespace move_control

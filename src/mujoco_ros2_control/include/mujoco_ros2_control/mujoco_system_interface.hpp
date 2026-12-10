@@ -338,6 +338,8 @@ private:
    * unique keys found there. For example, if a parameter "mujoco_plugins.my_plugin.some_param" is found, this method
    * will attempt to load a plugin with the key "my_plugin". The plugins should be specified in the ROS parameter server
    * before the system interface is initialized, and should follow the naming convention described above.
+   * The hardware parameter "mujoco_plugins_config_file" loads a ROS parameter YAML file into the MuJoCo node before
+   * plugin discovery.
    */
   void load_mujoco_plugins();
 

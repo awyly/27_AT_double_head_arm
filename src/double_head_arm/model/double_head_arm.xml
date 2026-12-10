@@ -52,6 +52,11 @@
               <inertial pos="0.030245 -0.052683 -3.5784e-10" quat="0.711749 0.702434 5.05724e-08 1.24272e-07" mass="0.17308" diaginertia="0.00011482 0.000110802 9.97491e-05"/>
               <joint type="hinge" name="left_joint3" range="-3.1416 3.1416" actuatorfrcrange="-10 10" axis="0 0 -1"/>
               <geom pos="-2.11636e-16 4.02456e-16 2.92777e-18" quat="1 0 0 0" type="mesh" rgba="0.69804 0.69804 0.69804 1" mesh="left_link3"/>
+              <body name="left_suction_cup" pos="0.0595 -0.052683 0" quat="0.70710678 0 0.70710678 0">
+                <inertial pos="0 0 -0.005" mass="0.02" diaginertia="9.1667e-06 9.1667e-06 9e-06"/>
+                <geom name="left_suction_cup_collision" pos="0 0 -0.005" type="cylinder" size="0.03 0.005" rgba="0.15 0.15 0.15 1"/>
+                <geom pos="0 0 -0.005" type="cylinder" size="0.03 0.005" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0" group="2"/>
+              </body>
             </body>
           </body>
         </body>
@@ -67,6 +72,11 @@
               <inertial pos="0.030245 0.052683 3.5783e-10" quat="0.718005 0.696038 -4.94348e-08 -1.28501e-07" mass="0.17308" diaginertia="0.00011482 0.00011057 9.99808e-05"/>
               <joint type="hinge" name="right_joint3" range="-3.1416 3.1416" actuatorfrcrange="-10 10"/>
               <geom pos="-2.22045e-16 -4.23273e-16 -3.97047e-21" quat="1 0 0 0" type="mesh" rgba="0.69804 0.69804 0.69804 1" mesh="right_link3"/>
+              <body name="right_suction_cup" pos="0.0595 0.052683 0" quat="0.70710678 0 0.70710678 0">
+                <inertial pos="0 0 -0.005" mass="0.02" diaginertia="9.1667e-06 9.1667e-06 9e-06"/>
+                <geom name="right_suction_cup_collision" pos="0 0 -0.005" type="cylinder" size="0.03 0.005" rgba="0.15 0.15 0.15 1"/>
+                <geom pos="0 0 -0.005" type="cylinder" size="0.03 0.005" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0" group="2"/>
+              </body>
             </body>
           </body>
         </body>

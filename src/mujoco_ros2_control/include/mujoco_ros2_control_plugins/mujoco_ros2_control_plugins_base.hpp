@@ -135,6 +135,18 @@ public:
   virtual void cleanup() = 0;
 };
 
+/**
+ * @brief Optional extension for plugins that need mutable access to the live model in pre_step.
+ *
+ * This separate interface keeps the existing plugin base class ABI unchanged.
+ */
+class MuJoCoModelAccessPlugin
+{
+public:
+  virtual ~MuJoCoModelAccessPlugin() = default;
+  virtual void pre_step_with_model(mjModel* model, mjData* data) = 0;
+};
+
 }  // namespace mujoco_ros2_control_plugins
 
 #endif  // MUJOCO_ROS2_CONTROL_PLUGINS__PLUGIN_BASE_HPP_

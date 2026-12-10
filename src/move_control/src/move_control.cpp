@@ -140,13 +140,15 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
     joint_limits_[4], joint_limits_[5]);
 
   target_pub_ = node_.create_publisher<robot_interfaces::msg::Robot>(target_topic, 10);
+  suction_parameter_client_ =
+    node_.create_client<rcl_interfaces::srv::SetParameters>(
+    "/mujoco_ros2_control_node/set_parameters");
   status_sub_ = node_.create_subscription<robot_interfaces::msg::Robot>(
     "/arm_status", 10,
     [this](const robot_interfaces::msg::Robot::SharedPtr msg) {
       std::lock_guard<std::mutex> lock(mutex_);
       joints_state_ = *msg;
     });
-
   param_cb_ = node_.add_on_set_parameters_callback(
     [this](const std::vector<rclcpp::Parameter> & params) {
       rcl_interfaces::msg::SetParametersResult result;
@@ -330,6 +332,46 @@ void MoveControlContext::publish_target()
   fill_arm(0, left_joint12_, left_effort);
   fill_arm(1, right_joint12_, right_effort);
   target_pub_->publish(msg);
+}
+
+void MoveControlContext::set_suction_attached(bool attached)
+{
+  const auto logger = node_.get_logger();
+  if (!suction_parameter_client_->service_is_ready()) {
+    RCLCPP_ERROR(
+      logger, "MuJoCo parameter service is unavailable; cannot set suction to %s.",
+      attached ? "attached" : "released");
+    return;
+  }
+
+  for (const std::string side : {"left", "right"}) {
+    const std::string parameter_name = "mujoco_plugins." + side + "_suction.attached";
+    auto request = std::make_shared<rcl_interfaces::srv::SetParameters::Request>();
+    request->parameters.push_back(rclcpp::Parameter(parameter_name, attached).to_parameter_msg());
+    suction_parameter_client_->async_send_request(
+      request,
+      [logger, parameter_name, attached](
+        rclcpp::Client<rcl_interfaces::srv::SetParameters>::SharedFuture future) {
+        try {
+          const auto response = future.get();
+          if (response->results.size() != 1 || !response->results.front().successful) {
+            const std::string reason = response->results.empty() ?
+            "MuJoCo returned no parameter result." : response->results.front().reason;
+            RCLCPP_ERROR(
+              logger, "Failed to set '%s' to %s: %s", parameter_name.c_str(),
+              attached ? "true" : "false", reason.c_str());
+            return;
+          }
+          RCLCPP_INFO(
+            logger, "Set '%s' to %s: %s", parameter_name.c_str(),
+            attached ? "true" : "false", response->results.front().reason.c_str());
+        } catch (const std::exception & exception) {
+          RCLCPP_ERROR(
+            logger, "Parameter request for '%s' failed: %s",
+            parameter_name.c_str(), exception.what());
+        }
+      });
+  }
 }
 
 MoveControl::MoveControl(const rclcpp::NodeOptions & options)

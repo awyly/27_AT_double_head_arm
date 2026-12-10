@@ -1,0 +1,29 @@
+mujoco_ros2_control_node:
+  ros__parameters:
+    mujoco_plugins:
+      left_suction:
+        type: mujoco_ros2_control_plugins/SuctionCupPlugin
+        cup_geom_name: left_suction_cup_collision
+        attached: false
+        object_body_names:
+          - box_food_0
+          - box_tool_0
+          - box_instrument_0
+          - box_medicine_0
+          - box_instrument_1
+          - box_food_1
+          - box_medicine_1
+          - box_tool_1
+      right_suction:
+        type: mujoco_ros2_control_plugins/SuctionCupPlugin
+        cup_geom_name: right_suction_cup_collision
+        attached: false
+        object_body_names:
+          - box_food_0
+          - box_tool_0
+          - box_instrument_0
+          - box_medicine_0
+          - box_instrument_1
+          - box_food_1
+          - box_medicine_1
+          - box_tool_1

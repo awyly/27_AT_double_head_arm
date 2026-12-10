@@ -14,6 +14,7 @@ PlaceState::PlaceState()
 bool PlaceState::enter(MoveControlContext * context, const std::string & last_state)
 {
   (void)last_state;
+  context->set_suction_attached(false);
   context->capture_start();
   context->set_additional_effort({0.0, 0.0});
   begin();

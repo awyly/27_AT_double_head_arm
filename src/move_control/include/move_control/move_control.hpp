@@ -15,6 +15,7 @@
 #include <kdl/chainidsolver_recursive_newton_euler.hpp>
 #include <kdl/frames.hpp>
 #include <kdl/jntarray.hpp>
+#include <rcl_interfaces/srv/set_parameters.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <robot_interfaces/msg/robot.hpp>
 #include <std_msgs/msg/string.hpp>
@@ -85,6 +86,7 @@ private:
   void set_additional_effort(const std::array<double, 2> & effort);
   bool target_reached(double tolerance) const;
   void publish_target();
+  void set_suction_attached(bool attached);
 
   std::array<double, 2> left_joint12_{0.0, 0.0};
   std::array<double, 2> right_joint12_{0.0, 0.0};
@@ -93,6 +95,7 @@ private:
   rclcpp::Node & node_;
   rclcpp::Publisher<robot_interfaces::msg::Robot>::SharedPtr target_pub_;
   rclcpp::Subscription<robot_interfaces::msg::Robot>::SharedPtr status_sub_;
+  rclcpp::Client<rcl_interfaces::srv::SetParameters>::SharedPtr suction_parameter_client_;
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr param_cb_;
   std::unique_ptr<ArmSolver> left_solver_;
   std::unique_ptr<ArmSolver> right_solver_;
