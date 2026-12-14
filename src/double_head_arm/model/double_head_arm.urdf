@@ -67,10 +67,10 @@
         value="0.50348" />
       <inertia
         ixx="0.00045186"
-        ixy="1.195E-07"
-        ixz="-2.2832E-09"
+        ixy="-1.195E-07"
+        ixz="2.2832E-09"
         iyy="0.00063894"
-        iyz="-4.3004E-11"
+        iyz="4.3004E-11"
         izz="0.001081" />
     </inertial>
     <visual>
@@ -101,16 +101,16 @@
     name="link_0">
     <inertial>
       <origin
-        xyz="-8.0247E-11 4.7655E-05 0.042535"
+        xyz="-8.025E-11 4.7655E-05 0.042535"
         rpy="0 0 0" />
       <mass
         value="1.2942" />
       <inertia
         ixx="0.0051926"
-        ixy="5.6907E-07"
-        ixz="1.1166E-06"
+        ixy="-5.6907E-07"
+        ixz="-1.1166E-06"
         iyy="0.00028227"
-        iyz="-1.2833E-07"
+        iyz="1.2833E-07"
         izz="0.0050769" />
     </inertial>
     <visual>
@@ -165,10 +165,10 @@
         value="0.43041" />
       <inertia
         ixx="0.00035801"
-        ixy="6.1134E-20"
-        ixz="9.2683E-21"
+        ixy="3.4549E-19"
+        ixz="3.3865E-21"
         iyy="0.00010655"
-        iyz="8.6351E-19"
+        iyz="-7.209E-19"
         izz="0.00045889" />
     </inertial>
     <visual>
@@ -217,16 +217,16 @@
     name="left_link2">
     <inertial>
       <origin
-        xyz="-0.087585 -0.059371 1.7022E-05"
+        xyz="-0.09164 -0.052898 1.7022E-05"
         rpy="0 0 0" />
       <mass
         value="0.12575" />
       <inertia
-        ixx="0.00012515"
-        ixy="0.00016256"
-        ixz="5.2382E-20"
-        iyy="0.00025494"
-        iyz="4.6505E-20"
+        ixx="0.00010244"
+        ixy="-0.00015153"
+        ixz="-1.9406E-19"
+        iyy="0.00027766"
+        iyz="-1.34E-19"
         izz="0.00037697" />
     </inertial>
     <visual>
@@ -275,17 +275,17 @@
     name="left_link3">
     <inertial>
       <origin
-        xyz="0.030245 -0.052683 -3.5784E-10"
+        xyz="0.030245 -0.052683 -3.5782E-10"
         rpy="0 0 0" />
       <mass
         value="0.17308" />
       <inertia
         ixx="0.00011482"
-        ixy="3.7214E-12"
-        ixz="3.7634E-13"
-        iyy="9.9751E-05"
-        iyz="1.4558E-07"
-        izz="0.0001108" />
+        ixy="-3.7214E-12"
+        ixz="-3.7634E-13"
+        iyy="0.00010018"
+        iyz="-3.086E-07"
+        izz="0.00011037" />
     </inertial>
     <visual>
       <origin
@@ -315,7 +315,7 @@
     name="left_joint3"
     type="revolute">
     <origin
-      xyz="-0.14485 -0.098205 0"
+      xyz="-0.15155 -0.0875 0"
       rpy="0 0 0" />
     <parent
       link="left_link2" />
@@ -329,47 +329,73 @@
       effort="10"
       velocity="1" />
   </joint>
-  <link name="left_suction_cup">
+  <link
+    name="left_camera_Link">
     <inertial>
-      <origin xyz="0 0 -0.005" />
-      <mass value="0.02" />
-      <inertia ixx="9.1667E-06" ixy="0" ixz="0" iyy="9.1667E-06" iyz="0" izz="9.0E-06" />
+      <origin
+        xyz="-0.00048842 0.00012701 -0.012632"
+        rpy="0 0 0" />
+      <mass
+        value="1.273" />
+      <inertia
+        ixx="0.00011752"
+        ixy="2.5529E-07"
+        ixz="-1.1341E-05"
+        iyy="0.00077278"
+        iyz="-2.0554E-07"
+        izz="0.0007679" />
     </inertial>
     <visual>
-      <origin xyz="0 0 -0.005" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <cylinder radius="0.03" length="0.01" />
+        <mesh
+          filename="package://double_head_arm/model/left_camera_Link.STL" />
       </geometry>
-      <material name="suction_cup_material">
-        <color rgba="0.15 0.15 0.15 1" />
+      <material
+        name="">
+        <color
+          rgba="0.79216 0.81961 0.93333 1" />
       </material>
     </visual>
     <collision>
-      <origin xyz="0 0 -0.005" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <cylinder radius="0.03" length="0.01" />
+        <mesh
+          filename="package://double_head_arm/model/left_camera_Link.STL" />
       </geometry>
     </collision>
   </link>
-  <joint name="left_suction_cup_joint" type="fixed">
-    <origin xyz="0.0595 -0.052683 0" rpy="0 1.57079632679 0" />
-    <parent link="left_link3" />
-    <child link="left_suction_cup" />
+  <joint
+    name="joint_9"
+    type="fixed">
+    <origin
+      xyz="-0.088638 -0.062741 -0.0465"
+      rpy="1.5708 0 0.5236" />
+    <parent
+      link="left_link2" />
+    <child
+      link="left_camera_Link" />
+    <axis
+      xyz="0 0 1" />
   </joint>
   <link
     name="right_link1">
     <inertial>
       <origin
-        xyz="6.2172E-15 0.062412 0.0042596"
+        xyz="-6.2172E-15 0.062412 0.0042596"
         rpy="0 0 0" />
       <mass
         value="0.38783" />
       <inertia
         ixx="0.0003343"
-        ixy="2.2485E-19"
-        ixz="6.2038E-20"
+        ixy="-1.0713E-18"
+        ixz="-4.0052E-21"
         iyy="9.0945E-05"
-        iyz="2.0686E-19"
+        iyz="5.2839E-19"
         izz="0.00041998" />
     </inertial>
     <visual>
@@ -401,7 +427,7 @@
     type="revolute">
     <origin
       xyz="0.0105 0.225 0.0515"
-      rpy="3.14 -1.5708 0" />
+      rpy="0 -1.5708 3.14" />
     <parent
       link="link_0" />
     <child
@@ -418,16 +444,16 @@
     name="right_link2">
     <inertial>
       <origin
-        xyz="-0.08724 0.057807 1.607E-05"
+        xyz="-0.099922 0.051108 1.607E-05"
         rpy="0 0 0" />
       <mass
         value="0.13319" />
       <inertia
-        ixx="0.00012547"
-        ixy="-0.00016264"
-        ixz="6.814E-19"
-        iyy="0.00025485"
-        iyz="-4.9175E-19"
+        ixx="0.00010274"
+        ixy="0.00015164"
+        ixz="-7.7765E-19"
+        iyy="0.00027758"
+        iyz="4.6481E-19"
         izz="0.00037713" />
     </inertial>
     <visual>
@@ -458,7 +484,7 @@
     name="right_joint2"
     type="revolute">
     <origin
-      xyz="0 0.15 0"
+      xyz="-0.008739 0.14975 0"
       rpy="0 0 -3.1416" />
     <parent
       link="right_link1" />
@@ -482,11 +508,11 @@
         value="0.17308" />
       <inertia
         ixx="0.00011482"
-        ixy="-3.7214E-12"
-        ixz="-3.7634E-13"
-        iyy="9.9991E-05"
-        iyz="3.2877E-07"
-        izz="0.00011056" />
+        ixy="3.7214E-12"
+        ixz="3.7634E-13"
+        iyy="9.9734E-05"
+        iyz="1.0405E-07"
+        izz="0.00011082" />
     </inertial>
     <visual>
       <origin
@@ -516,7 +542,7 @@
     name="right_joint3"
     type="revolute">
     <origin
-      xyz="-0.14485 0.098205 0"
+      xyz="-0.16029 0.087245 0"
       rpy="0 0 0" />
     <parent
       link="right_link2" />
@@ -530,31 +556,57 @@
       effort="10"
       velocity="1" />
   </joint>
-  <link name="right_suction_cup">
+  <link
+    name="right_camera_Link">
     <inertial>
-      <origin xyz="0 0 -0.005" />
-      <mass value="0.02" />
-      <inertia ixx="9.1667E-06" ixy="0" ixz="0" iyy="9.1667E-06" iyz="0" izz="9.0E-06" />
+      <origin
+        xyz="-0.00045895 0.00012701 -0.012632"
+        rpy="0 0 0" />
+      <mass
+        value="1.273" />
+      <inertia
+        ixx="0.00011752"
+        ixy="-3.3575E-07"
+        ixz="-1.1341E-05"
+        iyy="0.00077278"
+        iyz="-2.0554E-07"
+        izz="0.0007679" />
     </inertial>
     <visual>
-      <origin xyz="0 0 -0.005" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <cylinder radius="0.03" length="0.01" />
+        <mesh
+          filename="package://double_head_arm/model/right_camera_Link.STL" />
       </geometry>
-      <material name="suction_cup_material">
-        <color rgba="0.15 0.15 0.15 1" />
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
       </material>
     </visual>
     <collision>
-      <origin xyz="0 0 -0.005" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <cylinder radius="0.03" length="0.01" />
+        <mesh
+          filename="package://double_head_arm/model/right_camera_Link.STL" />
       </geometry>
     </collision>
   </link>
-  <joint name="right_suction_cup_joint" type="fixed">
-    <origin xyz="0.0595 0.052683 0" rpy="0 1.57079632679 0" />
-    <parent link="right_link3" />
-    <child link="right_suction_cup" />
+  <joint
+    name="joint_8"
+    type="fixed">
+    <origin
+      xyz="-0.096281 0.061853 -0.0465"
+      rpy="1.5708 0 2.618" />
+    <parent
+      link="right_link2" />
+    <child
+      link="right_camera_Link" />
+    <axis
+      xyz="0 0 1" />
   </joint>
 </robot>

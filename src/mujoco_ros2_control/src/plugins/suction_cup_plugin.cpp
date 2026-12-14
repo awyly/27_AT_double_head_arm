@@ -72,6 +72,8 @@ bool SuctionCupPlugin::init(rclcpp::Node::SharedPtr node, const mjModel* model, 
                  cup_geom_name.c_str());
     return false;
   }
+  original_contype_ = model->geom_contype[cup_geom_id_];
+  original_conaffinity_ = model->geom_conaffinity[cup_geom_id_];
 
   const std::string plugin_name = node_->get_sub_namespace();
   std::unordered_set<std::string> unique_names;
@@ -129,6 +131,11 @@ bool SuctionCupPlugin::init(rclcpp::Node::SharedPtr node, const mjModel* model, 
 
 void SuctionCupPlugin::pre_step_with_model(mjModel* model, mjData* data)
 {
+  if (restore_contact_pending_.exchange(false))
+  {
+    restore_cup_contact(model);
+  }
+
   if (!has_pending_commands_.load(std::memory_order_acquire))
   {
     return;
@@ -152,7 +159,7 @@ void SuctionCupPlugin::pre_step_with_model(mjModel* model, mjData* data)
       continue;
     }
 
-    const CommandResult result = command->attach ? attach_to_contact(model, data) : release(data);
+    const CommandResult result = command->attach ? attach_to_contact(model, data) : release(model, data);
     command->result.set_value(result);
   }
 }
@@ -160,6 +167,7 @@ void SuctionCupPlugin::pre_step_with_model(mjModel* model, mjData* data)
 void SuctionCupPlugin::on_reset(mjData* /*data*/)
 {
   attached_equality_id_ = -1;
+  restore_contact_pending_ = true;
   if (node_ && node_->get_parameter(attached_parameter_name_).as_bool())
   {
     suppress_attached_callback_.store(true, std::memory_order_release);
@@ -247,18 +255,40 @@ SuctionCupPlugin::CommandResult SuctionCupPlugin::attach_to_contact(mjModel* mod
   set_relative_pose(model, data, object.equality_id);
   data->eq_active[object.equality_id] = 1;
   attached_equality_id_ = object.equality_id;
+
+  // While welded, the cup/box contact constraint would fight the weld and make the
+  // carried box oscillate. Disable the cup's contacts until the weld is released.
+  if (!cup_contact_disabled_)
+  {
+    model->geom_contype[cup_geom_id_] = 0;
+    model->geom_conaffinity[cup_geom_id_] = 0;
+    cup_contact_disabled_ = true;
+  }
   return { true, "Attached to " + object.name + "." };
 }
 
-SuctionCupPlugin::CommandResult SuctionCupPlugin::release(mjData* data)
+void SuctionCupPlugin::restore_cup_contact(mjModel* model)
+{
+  if (!cup_contact_disabled_ || cup_geom_id_ < 0)
+  {
+    return;
+  }
+  model->geom_contype[cup_geom_id_] = original_contype_;
+  model->geom_conaffinity[cup_geom_id_] = original_conaffinity_;
+  cup_contact_disabled_ = false;
+}
+
+SuctionCupPlugin::CommandResult SuctionCupPlugin::release(mjModel* model, mjData* data)
 {
   if (attached_equality_id_ < 0)
   {
+    restore_cup_contact(model);
     return { true, "Suction cup is already released." };
   }
 
   data->eq_active[attached_equality_id_] = 0;
   attached_equality_id_ = -1;
+  restore_cup_contact(model);
   return { true, "Released." };
 }
 

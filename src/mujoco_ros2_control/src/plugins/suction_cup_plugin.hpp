@@ -70,7 +70,8 @@ private:
   rcl_interfaces::msg::SetParametersResult on_parameters_set(const std::vector<rclcpp::Parameter>& parameters);
   CommandResult execute_parameter_command(bool attach);
   CommandResult attach_to_contact(mjModel* model, mjData* data);
-  CommandResult release(mjData* data);
+  CommandResult release(mjModel* model, mjData* data);
+  void restore_cup_contact(mjModel* model);
   int contacted_object(const mjData* data) const;
   void set_relative_pose(mjModel* model, const mjData* data, int equality_id) const;
 
@@ -80,6 +81,10 @@ private:
   std::atomic_bool suppress_attached_callback_{ false };
   int cup_geom_id_{ -1 };
   int attached_equality_id_{ -1 };
+  int original_contype_{ 0 };
+  int original_conaffinity_{ 0 };
+  bool cup_contact_disabled_{ false };
+  std::atomic_bool restore_contact_pending_{ false };
   std::vector<TargetObject> target_objects_;
 
   std::mutex pending_mutex_;

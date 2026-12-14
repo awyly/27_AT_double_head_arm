@@ -35,8 +35,8 @@ MoveControlContext::ArmSolver::ArmSolver(
   upper_(1) = joint2_max;
   lower_(2) = joint3_min;
   upper_(2) = joint3_max;
-  seed_(0) = 2.4;
-  seed_(1) = 2.1;
+  seed_(0) = 2.0;
+  seed_(1) = 1.4;
   seed_(2) = 0.6;
 }
 

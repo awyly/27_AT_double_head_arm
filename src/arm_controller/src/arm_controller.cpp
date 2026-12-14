@@ -267,7 +267,7 @@ controller_interface::return_type ArmController::update(const rclcpp::Time &, co
     const double joint3_target = joint3_follow_kinematics_
       ? arm_gain * (targets[0].rad + targets[1].rad) + arm_offset
       : targets[2].rad;
-    const double joint3_command = joint3_target + states[2].torque / joint3_position_kp_;
+    const double joint3_command = joint3_target;
 
     for (size_t j = 0; j < 2; ++j) {
       const double target_rad = clamp(targets[j].rad, position_min_[offset + j], position_max_[offset + j]);

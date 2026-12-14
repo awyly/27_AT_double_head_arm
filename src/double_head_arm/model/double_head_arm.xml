@@ -10,6 +10,8 @@
     <mesh name="right_link1" content_type="model/stl" file="right_link1.STL"/>
     <mesh name="right_link2" content_type="model/stl" file="right_link2.STL"/>
     <mesh name="right_link3" content_type="model/stl" file="right_link3.STL"/>
+    <mesh name="left_camera_Link" content_type="model/stl" file="left_camera_Link.STL"/>
+    <mesh name="right_camera_Link" content_type="model/stl" file="right_camera_Link.STL"/>
   </asset>
 
   <contact>
@@ -30,53 +32,99 @@
     <exclude body1="link_0" body2="right_link3"/>
     <exclude body1="right_link1" body2="right_link2"/>
     <exclude body1="right_link2" body2="right_link3"/>
+    <exclude body1="base_link" body2="left_camera_Link"/>
+    <exclude body1="link_0" body2="left_camera_Link"/>
+    <exclude body1="left_link1" body2="left_camera_Link"/>
+    <exclude body1="left_link2" body2="left_camera_Link"/>
+    <exclude body1="left_link3" body2="left_camera_Link"/>
+    <exclude body1="right_link1" body2="left_camera_Link"/>
+    <exclude body1="right_link2" body2="left_camera_Link"/>
+    <exclude body1="right_link3" body2="left_camera_Link"/>
+    <exclude body1="left_suction_cup" body2="left_camera_Link"/>
+    <exclude body1="right_suction_cup" body2="left_camera_Link"/>
+    <exclude body1="base_link" body2="right_camera_Link"/>
+    <exclude body1="link_0" body2="right_camera_Link"/>
+    <exclude body1="left_link1" body2="right_camera_Link"/>
+    <exclude body1="left_link2" body2="right_camera_Link"/>
+    <exclude body1="left_link3" body2="right_camera_Link"/>
+    <exclude body1="right_link1" body2="right_camera_Link"/>
+    <exclude body1="right_link2" body2="right_camera_Link"/>
+    <exclude body1="right_link3" body2="right_camera_Link"/>
+    <exclude body1="left_suction_cup" body2="right_camera_Link"/>
+    <exclude body1="right_suction_cup" body2="right_camera_Link"/>
+    <exclude body1="left_link3" body2="box_food_0"/>
+    <exclude body1="left_link3" body2="box_tool_0"/>
+    <exclude body1="left_link3" body2="box_instrument_0"/>
+    <exclude body1="left_link3" body2="box_medicine_0"/>
+    <exclude body1="left_link3" body2="box_instrument_1"/>
+    <exclude body1="left_link3" body2="box_food_1"/>
+    <exclude body1="left_link3" body2="box_medicine_1"/>
+    <exclude body1="left_link3" body2="box_tool_1"/>
+    <exclude body1="right_link3" body2="box_food_0"/>
+    <exclude body1="right_link3" body2="box_tool_0"/>
+    <exclude body1="right_link3" body2="box_instrument_0"/>
+    <exclude body1="right_link3" body2="box_medicine_0"/>
+    <exclude body1="right_link3" body2="box_instrument_1"/>
+    <exclude body1="right_link3" body2="box_food_1"/>
+    <exclude body1="right_link3" body2="box_medicine_1"/>
+    <exclude body1="right_link3" body2="box_tool_1"/>
   </contact>
 
   <worldbody>
     <body name="base_link" pos="0.00002175 -0.72023025 0" quat="0.70710678 0 0 0.70710678">
-      <inertial pos="-0.003401 0.0001089 0.0037758" quat="0.70710546 -0.00022580196 -0.70710803 -0.00022587226" mass="0.50348" diaginertia="0.001081 0.00063894008 0.00045185992"/>
+      <inertial pos="-0.003401 0.0001089 0.0037758" quat="0.70710546 -0.00022587075 0.70710803 0.00022580347" mass="0.50348" diaginertia="0.001081 0.00063894008 0.00045185992"/>
       <geom quat="1 0 0 0" type="mesh" rgba="0.69804 0.69804 0.69804 1" mesh="base_link"/>
       <body name="link_0" pos="0.020252 2.175e-05 0.0203" quat="-3.67321e-06 0 0 1">
-        <inertial pos="-8.0247e-11 4.7655e-05 0.042535" quat="0.707089 0.707108 -0.00337067 0.00345253" mass="1.2942" diaginertia="0.00519261 0.00507689 0.00028227"/>
+        <inertial pos="-8.025e-11 4.7655e-05 0.042535" quat="0.70710781 0.70708929 0.0033706706 -0.0034527049" mass="1.2942" diaginertia="0.0051926108 0.0050768892 0.00028226993"/>
         <joint type="hinge" name="joint_0" range="-1.57 1.57" actuatorfrcrange="-4 4"/>
         <geom pos="-1.24683e-18 -2.64274e-19 -2.70617e-16" quat="1 0 0 0" type="mesh" rgba="0.86667 0.9098 1 1" mesh="link_0"/>
         <body name="left_link1" pos="-0.0105 -0.225 0.0515" quat="0.707105 0 0.707108 0">
-          <inertial pos="6.2552e-05 0.059168 -0.0060047" quat="0.5 0.5 -0.5 0.5" mass="0.43041" diaginertia="0.00045889 0.00035801 0.00010655"/>
+          <inertial pos="6.2552e-05 0.059168 -0.0060047" quat="0.5 -0.5 -0.5 -0.5" mass="0.43041" diaginertia="0.00045889 0.00035801 0.00010655"/>
           <joint type="hinge" name="left_joint1" range="0 3.14" actuatorfrcrange="-1.8 1.8" damping="1.0"/>
           <geom quat="1 0 0 0" type="mesh" rgba="0.79216 0.81961 0.93333 1" mesh="left_link1"/>
           <body name="left_link2" pos="0 0.15 0">
-            <inertial pos="-0.087585 -0.059371 1.7022e-05" quat="0.20744 0.675995 -0.20744 0.675995" mass="0.12575" diaginertia="0.00037697 0.00036508 1.50104e-05"/>
+            <inertial pos="-0.09164 -0.052898 1.7022e-05" quat="0.18290784 0.68304079 0.18290784 -0.68304079" mass="0.12575" diaginertia="0.00037697 0.00036508386 1.5016138e-05"/>
             <joint type="hinge" name="left_joint2" range="-0.36 3" actuatorfrcrange="-1.8 1.8" axis="0 0 -1" damping="1.0"/>
             <geom pos="4.71845e-16 3.26128e-16 2.37169e-19" quat="1 0 0 0" type="mesh" rgba="0.79608 0.82353 0.93725 1" mesh="left_link2"/>
-            <body name="left_link3" pos="-0.14485 -0.098205 0">
-              <inertial pos="0.030245 -0.052683 -3.5784e-10" quat="0.711749 0.702434 5.05724e-08 1.24272e-07" mass="0.17308" diaginertia="0.00011482 0.000110802 9.97491e-05"/>
+            <body name="left_link3" pos="-0.15155 -0.0875 0">
+              <inertial pos="0.030245 -0.052683 -3.5782e-10" quat="6.7976342e-08 1.1082204e-07 0.69633217 0.71771966" mass="0.17308" diaginertia="0.00011482 0.00011037934 0.00010017066"/>
               <joint type="hinge" name="left_joint3" range="-3.1416 3.1416" actuatorfrcrange="-10 10" axis="0 0 -1"/>
               <geom pos="-2.11636e-16 4.02456e-16 2.92777e-18" quat="1 0 0 0" type="mesh" rgba="0.69804 0.69804 0.69804 1" mesh="left_link3"/>
-              <body name="left_suction_cup" pos="0.0595 -0.052683 0" quat="0.70710678 0 0.70710678 0">
+              <body name="left_suction_cup" pos="0.0675 -0.052683 0" quat="0.70710678 0 0.70710678 0">
                 <inertial pos="0 0 -0.005" mass="0.02" diaginertia="9.1667e-06 9.1667e-06 9e-06"/>
                 <geom name="left_suction_cup_collision" pos="0 0 -0.005" type="cylinder" size="0.03 0.005" rgba="0.15 0.15 0.15 1"/>
                 <geom pos="0 0 -0.005" type="cylinder" size="0.03 0.005" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0" group="2"/>
               </body>
             </body>
+            <body name="left_camera_Link" pos="-0.088638 -0.062741 -0.0465" quat="0.68301134 0.68301384 0.18301346 0.18301278">
+              <inertial pos="-0.00048842 0.00012701 -0.012632" quat="0.49283906 -0.50648624 0.48451726 -0.51558159" mass="1e-4" diaginertia="1e-7 1e-7 1e-7"/>
+              <geom type="mesh" rgba="0.79216 0.81961 0.93333 1" mesh="left_camera_Link" contype="0" conaffinity="0"/>
+              <camera name="left_camera" pos="0 0 0" fovy="70" resolution="640 480"/>
+            </body>
           </body>
         </body>
         <body name="right_link1" pos="0.0105 0.225 0.0515" quat="0.000563087 0.707105 -0.000563089 0.707108">
-          <inertial pos="0 0.062412 0.0042596" quat="0.5 0.5 -0.5 0.5" mass="0.38783" diaginertia="0.00041998 0.0003343 9.0945e-05"/>
+          <inertial pos="-6.2172e-15 0.062412 0.0042596" quat="0.5 -0.5 -0.5 -0.5" mass="0.38783" diaginertia="0.00041998 0.0003343 9.0945e-05"/>
           <joint type="hinge" name="right_joint1" range="0 3.14" actuatorfrcrange="-1.8 1.8" axis="0 0 -1" damping="1.0"/>
           <geom quat="1 0 0 0" type="mesh" rgba="0.79216 0.81961 0.93333 1" mesh="right_link1"/>
-          <body name="right_link2" pos="0 0.15 0" quat="-3.67321e-06 0 0 -1">
-            <inertial pos="-0.08724 0.057807 1.607e-05" quat="-0.207652 0.675929 0.207652 0.675929" mass="0.13319" diaginertia="0.00037713 0.000365193 1.5127e-05"/>
+          <body name="right_link2" pos="-0.008739 0.14975 0" quat="-3.67321e-06 0 0 -1">
+            <inertial pos="-0.099922 0.051108 1.607e-05" quat="0.18312202 0.6829834 -0.18312202 0.6829834" mass="0.13319" diaginertia="0.00037713 0.00036519413 1.5125872e-05"/>
             <joint type="hinge" name="right_joint2" range="-0.36 3" actuatorfrcrange="-1.8 1.8" damping="1.0"/>
             <geom pos="4.30211e-16 -2.84495e-16 9.14796e-20" quat="1 0 0 0" type="mesh" rgba="0.86667 0.9098 1 1" mesh="right_link2"/>
-            <body name="right_link3" pos="-0.14485 0.098205 0">
-              <inertial pos="0.030245 0.052683 3.5783e-10" quat="0.718005 0.696038 -4.94348e-08 -1.28501e-07" mass="0.17308" diaginertia="0.00011482 0.00011057 9.99808e-05"/>
+            <body name="right_link3" pos="-0.16029 0.087245 0">
+              <inertial pos="0.030245 0.052683 3.5783e-10" quat="5.1356661e-08 1.216342e-07 -0.71041695 -0.70378105" mass="0.17308" diaginertia="0.00011482 0.00011082098 9.9733024e-05"/>
               <joint type="hinge" name="right_joint3" range="-3.1416 3.1416" actuatorfrcrange="-10 10"/>
               <geom pos="-2.22045e-16 -4.23273e-16 -3.97047e-21" quat="1 0 0 0" type="mesh" rgba="0.69804 0.69804 0.69804 1" mesh="right_link3"/>
-              <body name="right_suction_cup" pos="0.0595 0.052683 0" quat="0.70710678 0 0.70710678 0">
+              <body name="right_suction_cup" pos="0.0675 0.052683 0" quat="0.70710678 0 0.70710678 0">
                 <inertial pos="0 0 -0.005" mass="0.02" diaginertia="9.1667e-06 9.1667e-06 9e-06"/>
                 <geom name="right_suction_cup_collision" pos="0 0 -0.005" type="cylinder" size="0.03 0.005" rgba="0.15 0.15 0.15 1"/>
                 <geom pos="0 0 -0.005" type="cylinder" size="0.03 0.005" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0" group="2"/>
               </body>
+            </body>
+            <body name="right_camera_Link" pos="-0.096281 0.061853 -0.0465" quat="0.18301028 0.18301095 0.68301452 0.68301201">
+              <inertial pos="-0.00045895 0.00012701 -0.012632" quat="0.51482453 0.48483786 0.50617922 0.49362998" mass="1e-4" diaginertia="1e-7 1e-7 1e-7"/>
+              <geom type="mesh" rgba="1 1 1 1" mesh="right_camera_Link" contype="0" conaffinity="0"/>
+              <camera name="right_camera" pos="0 0 0" fovy="70" resolution="640 480"/>
             </body>
           </body>
         </body>

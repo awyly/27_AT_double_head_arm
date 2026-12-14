@@ -6,6 +6,8 @@
 namespace move_control
 {
 
+inline constexpr double kGraspPositionTolerance = 0.02;
+
 class GraspState : public SettlingState
 {
 public:
@@ -15,6 +17,7 @@ public:
 
 private:
   bool suction_request_sent_{false};
+  std::chrono::steady_clock::time_point last_suction_request_{};
 };
 
 }  // namespace move_control
