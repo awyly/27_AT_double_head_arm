@@ -27,3 +27,22 @@ mujoco_ros2_control_node:
           - box_food_1
           - box_medicine_1
           - box_tool_1
+      mujoco_camera_plugin:
+        type: mujoco_ros2_control_plugins/CameraPlugin
+        camera_publish_rate: 15.0
+        top:
+          policy: disabled
+        overview:
+          policy: disabled
+        left_camera:
+          policy: streaming
+          frame_name: left_camera_Link
+          image_topic: /camera/left/image_raw
+          info_topic: /camera/left/camera_info
+          depth_topic: /camera/left/depth
+        right_camera:
+          policy: streaming
+          frame_name: right_camera_Link
+          image_topic: /camera/right/image_raw
+          info_topic: /camera/right/camera_info
+          depth_topic: /camera/right/depth

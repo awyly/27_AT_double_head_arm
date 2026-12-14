@@ -374,7 +374,7 @@
     type="fixed">
     <origin
       xyz="-0.088638 -0.062741 -0.0465"
-      rpy="1.5708 0 0.5236" />
+      rpy="3.14159265 0 0.5236" />
     <parent
       link="left_link2" />
     <child
@@ -601,7 +601,7 @@
     type="fixed">
     <origin
       xyz="-0.096281 0.061853 -0.0465"
-      rpy="1.5708 0 2.618" />
+      rpy="3.14159265 0 2.618" />
     <parent
       link="right_link2" />
     <child
