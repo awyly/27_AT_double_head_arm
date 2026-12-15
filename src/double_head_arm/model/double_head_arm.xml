@@ -96,10 +96,10 @@
                 <geom pos="0 0 -0.005" type="cylinder" size="0.03 0.005" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0" group="2"/>
               </body>
             </body>
-            <body name="left_camera_Link" pos="-0.088638 -0.062741 -0.0465" quat="0 0.96592583 0.25881905 0">
+            <body name="left_camera_Link" pos="-0.088638 -0.062741 -0.0465" quat="0.68301134 0.68301384 0.18301346 0.18301278">
               <inertial pos="-0.00048842 0.00012701 -0.012632" quat="0.49283906 -0.50648624 0.48451726 -0.51558159" mass="1e-4" diaginertia="1e-7 1e-7 1e-7"/>
               <geom type="mesh" rgba="0.79216 0.81961 0.93333 1" mesh="left_camera_Link" contype="0" conaffinity="0"/>
-              <camera name="left_camera" pos="0 0 0" quat="0.5 0.5 -0.5 0.5" fovy="70" resolution="640 480"/>
+              <camera name="left_camera" pos="0 0 0" quat="0 0.70710678 -0.70710678 0" fovy="70" resolution="640 480"/>
             </body>
           </body>
         </body>
@@ -121,10 +121,10 @@
                 <geom pos="0 0 -0.005" type="cylinder" size="0.03 0.005" rgba="0.15 0.15 0.15 1" contype="0" conaffinity="0" group="2"/>
               </body>
             </body>
-            <body name="right_camera_Link" pos="-0.096281 0.061853 -0.0465" quat="0 0.25881905 0.96592583 0">
+            <body name="right_camera_Link" pos="-0.096281 0.061853 -0.0465" quat="0.18301028 0.18301095 0.68301452 0.68301201">
               <inertial pos="-0.00045895 0.00012701 -0.012632" quat="0.51482453 0.48483786 0.50617922 0.49362998" mass="1e-4" diaginertia="1e-7 1e-7 1e-7"/>
               <geom type="mesh" rgba="1 1 1 1" mesh="right_camera_Link" contype="0" conaffinity="0"/>
-              <camera name="right_camera" pos="0 0 0" quat="0.5 0.5 0.5 -0.5" fovy="70" resolution="640 480"/>
+              <camera name="right_camera" pos="0 0 0" quat="0 0.70710678 0.70710678 0" fovy="70" resolution="640 480"/>
             </body>
           </body>
         </body>

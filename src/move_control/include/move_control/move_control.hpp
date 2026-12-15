@@ -35,7 +35,7 @@ public:
     double move_duration{2.0};
     double lift_duration{1.0};
     double tool_offset{0.0595};
-    std::array<double, 2> pregrasp_joints{0.785398, 0.4};
+    std::array<double, 2> pregrasp_joints{1.3, 1.2};
     std::array<double, 3> grasp_target{-0.46, -0.7, 0.2};
     std::array<double, 3> place_target{0.030752, 0.25, 0.2};
     std::array<double, 2> grasp_feedforward{0.0, 0.0};

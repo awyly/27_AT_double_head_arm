@@ -25,7 +25,7 @@ bool PlaceState::enter(MoveControlContext * context, const std::string & last_st
 std::string PlaceState::update(MoveControlContext * context)
 {
   const auto parameters = context->parameters();
-  const double pregrasp_joint1 = std::clamp(parameters.pregrasp_joints[0], 0.0, 1.22173);
+  const double pregrasp_joint1 = std::clamp(parameters.pregrasp_joints[0], 0.0, 1.3);
   const std::array<double, 2> pregrasp_joints = {
     pregrasp_joint1, parameters.pregrasp_joints[1]
   };

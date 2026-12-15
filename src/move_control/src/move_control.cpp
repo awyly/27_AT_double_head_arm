@@ -102,9 +102,9 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
   parameters_.lift_duration = node_.declare_parameter<double>("lift_duration", 1.0);
   parameters_.tool_offset = node_.declare_parameter<double>("tool_offset", 0.0595);
   parameters_.pregrasp_joints[0] =
-    node_.declare_parameter<double>("pregrasp_joint1", 0.785398);
+    node_.declare_parameter<double>("pregrasp_joint1", 1.3);
   parameters_.pregrasp_joints[1] =
-    node_.declare_parameter<double>("pregrasp_joint2", 0.4);
+    node_.declare_parameter<double>("pregrasp_joint2", 1.2);
 
   const auto grasp_target = node_.declare_parameter<std::vector<double>>(
     "grasp_target", std::vector<double>{-0.46, -0.7, 0.2});
@@ -168,9 +168,9 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
           parameters_.tool_offset = param.as_double();
         } else if (name == "pregrasp_joint1") {
           const double value = param.as_double();
-          if (value < 0.0 || value > 1.22173) {
+          if (value < 0.0 || value > 1.3) {
             result.successful = false;
-            result.reason = "pregrasp_joint1 must be within 0..70 degrees";
+            result.reason = "pregrasp_joint1 must be within 0..1.3 radians";
             continue;
           }
           parameters_.pregrasp_joints[0] = value;
