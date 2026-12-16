@@ -36,4 +36,17 @@ bool SettlingState::ready_to_transition(
   return std::chrono::duration<double>(now - settled_since_.value()).count() >= settle_time_;
 }
 
+bool SettlingState::settle_ready(bool condition, double trajectory_duration) const
+{
+  const auto now = std::chrono::steady_clock::now();
+  if (elapsed() < trajectory_duration || !condition) {
+    settled_since_.reset();
+    return false;
+  }
+  if (!settled_since_.has_value()) {
+    settled_since_ = now;
+  }
+  return std::chrono::duration<double>(now - settled_since_.value()).count() >= settle_time_;
+}
+
 }  // namespace move_control

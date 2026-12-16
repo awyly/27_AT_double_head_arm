@@ -13,6 +13,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rcl_interfaces REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(robot_interfaces REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(kdl_parser REQUIRED)
@@ -41,6 +42,7 @@ target_include_directories(move_control_node PUBLIC
 ament_target_dependencies(move_control_node
   rclcpp
   rcl_interfaces
+  geometry_msgs
   robot_interfaces
   std_msgs
   kdl_parser

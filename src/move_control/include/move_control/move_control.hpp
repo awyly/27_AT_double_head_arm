@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include <geometry_msgs/msg/point.hpp>
 #include <kdl/chain.hpp>
 #include <kdl/chainfksolverpos_recursive.hpp>
 #include <kdl/chainiksolvervel_pinv.hpp>
@@ -25,6 +26,8 @@
 namespace move_control
 {
 
+enum class ArmSide { Left, Right };
+
 class MoveControlContext
 {
 public:
@@ -35,6 +38,8 @@ public:
     double move_duration{2.0};
     double lift_duration{1.0};
     double tool_offset{0.0595};
+    double gimbal_assist_left{0.0};
+    double gimbal_assist_right{0.0};
     std::array<double, 2> pregrasp_joints{1.3, 1.2};
     std::array<double, 3> grasp_target{-0.46, -0.7, 0.2};
     std::array<double, 3> place_target{0.030752, 0.25, 0.2};
@@ -70,10 +75,15 @@ private:
   rclcpp::Logger logger() const;
 
   KDL::Vector to_link0(const std::array<double, 3> & point, double z_offset) const;
+  KDL::Vector to_link0(
+    const std::array<double, 3> & point, double z_offset, double gimbal) const;
   std::array<double, 3> mirror(const std::array<double, 3> & point) const;
+  std::array<double, 2> gimbal_angles_for(const std::array<double, 3> & point) const;
   KDL::Vector interpolate(
     const KDL::Vector & start, const KDL::Vector & target, double elapsed, double duration) const;
 
+  void latch_grasp_target();
+  std::array<double, 3> grasp_target() const;
   void capture_start();
   void set_joint_targets(
     const std::array<double, 2> & left, const std::array<double, 2> & right);
@@ -85,8 +95,18 @@ private:
     double elapsed, double duration);
   void set_additional_effort(const std::array<double, 2> & effort);
   bool target_reached(double tolerance) const;
+  void set_gimbal_target(double rad);
+  double gimbal_target() const;
+  double gimbal_state() const;
+  bool gimbal_reached(double tolerance) const;
+  std::array<double, 2> solve_arm(ArmSide side, const KDL::Vector & target);
+  void set_arm_joint_targets(ArmSide side, const std::array<double, 2> & joints);
+  std::array<double, 2> arm_joint_start(ArmSide side) const;
+  bool arm_reached(ArmSide side, double tolerance) const;
   void publish_target();
+  bool suction_attached(ArmSide side) const;
   void set_suction_attached(bool attached);
+  void set_suction_attached(bool attached, ArmSide side);
 
   std::array<double, 2> left_joint12_{0.0, 0.0};
   std::array<double, 2> right_joint12_{0.0, 0.0};
@@ -95,6 +115,7 @@ private:
   rclcpp::Node & node_;
   rclcpp::Publisher<robot_interfaces::msg::Robot>::SharedPtr target_pub_;
   rclcpp::Subscription<robot_interfaces::msg::Robot>::SharedPtr status_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::Point>::SharedPtr grasp_target_sub_;
   rclcpp::Client<rcl_interfaces::srv::SetParameters>::SharedPtr suction_parameter_client_;
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr param_cb_;
   std::unique_ptr<ArmSolver> left_solver_;
@@ -106,6 +127,12 @@ private:
   std::array<double, 3> base_origin_{0.0, -0.69997825, 0.0203};
   std::array<double, 6> joint_limits_{0.0, 3.14, -0.36, 3.0, -3.1416, 3.1416};
   std::array<double, 2> additional_effort_{0.0, 0.0};
+  double gimbal_target_{0.0};
+  double gimbal_limit_{1.57};
+  std::array<double, 3> received_target_{-0.46, -0.7, 0.2};
+  bool received_target_valid_{false};
+  std::array<double, 3> latched_target_{-0.46, -0.7, 0.2};
+  std::array<bool, 2> suction_attached_{false, false};
   KDL::Vector left_start_{};
   KDL::Vector right_start_{};
   std::array<double, 2> left_joint_start_{0.0, 0.0};

@@ -7,9 +7,10 @@ namespace move_control
 namespace
 {
 
-double transfer_height(const MoveControlContext::Parameters & parameters)
+double transfer_height(
+  const std::array<double, 3> & target, const MoveControlContext::Parameters & parameters)
 {
-  return std::max(parameters.grasp_target[2], parameters.place_target[2]) + parameters.lift_height;
+  return std::max(target[2], parameters.place_target[2]) + parameters.lift_height;
 }
 
 }  // namespace
@@ -32,11 +33,13 @@ bool LiftState::enter(MoveControlContext * context, const std::string & last_sta
 std::string LiftState::update(MoveControlContext * context)
 {
   const auto parameters = context->parameters();
-  const double lift_offset = transfer_height(parameters) - parameters.grasp_target[2];
+  const auto target = context->grasp_target();
+  const double lift_offset = transfer_height(target, parameters) - target[2];
+  const double gimbal = context->gimbal_target();
   const auto left_target = context->to_link0(
-    parameters.grasp_target, parameters.tool_offset + lift_offset);
+    target, parameters.tool_offset + lift_offset, gimbal);
   const auto right_target = context->to_link0(
-    context->mirror(parameters.grasp_target), parameters.tool_offset + lift_offset);
+    context->mirror(target), parameters.tool_offset + lift_offset, gimbal);
   context->move_to(left_target, right_target, elapsed(), parameters.lift_duration);
   return ready_to_transition(context, parameters.lift_duration, kPositionTolerance) ?
          "place" : name();

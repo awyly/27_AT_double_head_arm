@@ -95,12 +95,19 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
     "robot_description_file",
     "/home/yzy/PROJECT/27_AT_double_head_arm/install/double_head_arm/share/double_head_arm/model/double_head_arm.urdf");
   const auto target_topic = node_.declare_parameter<std::string>("target_topic", "/arm_target");
+  const auto grasp_target_topic = node_.declare_parameter<std::string>(
+    "grasp_target_topic", "/grasp_target");
+  gimbal_limit_ = node_.declare_parameter<double>("gimbal_limit", 1.57);
 
   parameters_.pregrasp_height = node_.declare_parameter<double>("pregrasp_height", 0.03);
   parameters_.lift_height = node_.declare_parameter<double>("lift_height", 0.03);
   parameters_.move_duration = node_.declare_parameter<double>("move_duration", 2.0);
   parameters_.lift_duration = node_.declare_parameter<double>("lift_duration", 1.0);
   parameters_.tool_offset = node_.declare_parameter<double>("tool_offset", 0.0595);
+  parameters_.gimbal_assist_left =
+    node_.declare_parameter<double>("gimbal_assist_left", 0.0);
+  parameters_.gimbal_assist_right =
+    node_.declare_parameter<double>("gimbal_assist_right", 0.0);
   parameters_.pregrasp_joints[0] =
     node_.declare_parameter<double>("pregrasp_joint1", 1.3);
   parameters_.pregrasp_joints[1] =
@@ -149,6 +156,16 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
       std::lock_guard<std::mutex> lock(mutex_);
       joints_state_ = *msg;
     });
+  grasp_target_sub_ = node_.create_subscription<geometry_msgs::msg::Point>(
+    grasp_target_topic, 10,
+    [this](const geometry_msgs::msg::Point::SharedPtr msg) {
+      std::lock_guard<std::mutex> lock(mutex_);
+      received_target_ = {msg->x, msg->y, msg->z};
+      received_target_valid_ = true;
+      RCLCPP_INFO(
+        node_.get_logger(), "Received grasp target: (%.3f, %.3f, %.3f)",
+        msg->x, msg->y, msg->z);
+    });
   param_cb_ = node_.add_on_set_parameters_callback(
     [this](const std::vector<rclcpp::Parameter> & params) {
       rcl_interfaces::msg::SetParametersResult result;
@@ -166,6 +183,10 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
           parameters_.lift_duration = param.as_double();
         } else if (name == "tool_offset") {
           parameters_.tool_offset = param.as_double();
+        } else if (name == "gimbal_assist_left") {
+          parameters_.gimbal_assist_left = param.as_double();
+        } else if (name == "gimbal_assist_right") {
+          parameters_.gimbal_assist_right = param.as_double();
         } else if (name == "pregrasp_joint1") {
           const double value = param.as_double();
           if (value < 0.0 || value > 1.3) {
@@ -179,6 +200,8 @@ MoveControlContext::MoveControlContext(rclcpp::Node & node)
         } else if (name == "grasp_target") {
           const auto value = param.as_double_array();
           parameters_.grasp_target = {value[0], value[1], value[2]};
+          received_target_ = parameters_.grasp_target;
+          received_target_valid_ = true;
         } else if (name == "place_target") {
           const auto value = param.as_double_array();
           parameters_.place_target = {value[0], value[1], value[2]};
@@ -211,9 +234,20 @@ rclcpp::Logger MoveControlContext::logger() const
 KDL::Vector MoveControlContext::to_link0(
   const std::array<double, 3> & point, double z_offset) const
 {
+  return to_link0(point, z_offset, 0.0);
+}
+
+KDL::Vector MoveControlContext::to_link0(
+  const std::array<double, 3> & point, double z_offset, double gimbal) const
+{
   const double dx = point[0] - base_origin_[0];
   const double dy = point[1] - base_origin_[1];
-  return KDL::Vector(-dy, dx, point[2] + z_offset - base_origin_[2]);
+  const double sin_g = std::sin(gimbal);
+  const double cos_g = std::cos(gimbal);
+  return KDL::Vector(
+    dx * sin_g - dy * cos_g,
+    dx * cos_g + dy * sin_g,
+    point[2] + z_offset - base_origin_[2]);
 }
 
 std::array<double, 3> MoveControlContext::mirror(const std::array<double, 3> & point) const
@@ -223,6 +257,33 @@ std::array<double, 3> MoveControlContext::mirror(const std::array<double, 3> & p
     2.0 * base_origin_[1] - point[1],
     point[2]
   };
+}
+
+std::array<double, 2> MoveControlContext::gimbal_angles_for(
+  const std::array<double, 3> & point) const
+{
+  const auto left = to_link0(point, 0.0);
+  const auto right = to_link0(mirror(point), 0.0);
+  const double left_angle = std::atan2(left.x(), -left.y());
+  const double right_angle = std::atan2(-right.x(), right.y());
+  const double limit = std::abs(gimbal_limit_);
+  const auto params = parameters();
+  return {
+    std::clamp(left_angle + params.gimbal_assist_left, -limit, limit),
+    std::clamp(right_angle + params.gimbal_assist_right, -limit, limit)
+  };
+}
+
+void MoveControlContext::latch_grasp_target()
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  latched_target_ = received_target_valid_ ? received_target_ : parameters_.grasp_target;
+}
+
+std::array<double, 3> MoveControlContext::grasp_target() const
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  return latched_target_;
 }
 
 KDL::Vector MoveControlContext::interpolate(
@@ -298,6 +359,57 @@ bool MoveControlContext::target_reached(double tolerance) const
   return left_error <= tolerance && right_error <= tolerance;
 }
 
+void MoveControlContext::set_gimbal_target(double rad)
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  gimbal_target_ = std::clamp(rad, -std::abs(gimbal_limit_), std::abs(gimbal_limit_));
+}
+
+double MoveControlContext::gimbal_target() const
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  return gimbal_target_;
+}
+
+double MoveControlContext::gimbal_state() const
+{
+  return static_cast<double>(joints_state().gimbal.rad);
+}
+
+bool MoveControlContext::gimbal_reached(double tolerance) const
+{
+  return std::abs(gimbal_target() - gimbal_state()) <= tolerance;
+}
+
+std::array<double, 2> MoveControlContext::solve_arm(
+  ArmSide side, const KDL::Vector & target)
+{
+  return side == ArmSide::Left ? left_solver_->solve(target) : right_solver_->solve(target);
+}
+
+void MoveControlContext::set_arm_joint_targets(
+  ArmSide side, const std::array<double, 2> & joints)
+{
+  if (side == ArmSide::Left) {
+    left_joint12_ = joints;
+  } else {
+    right_joint12_ = joints;
+  }
+}
+
+std::array<double, 2> MoveControlContext::arm_joint_start(ArmSide side) const
+{
+  return side == ArmSide::Left ? left_joint_start_ : right_joint_start_;
+}
+
+bool MoveControlContext::arm_reached(ArmSide side, double tolerance) const
+{
+  const auto state = joints_state();
+  const auto & measured = state.arms[side == ArmSide::Left ? 0 : 1].joints;
+  const auto & target = side == ArmSide::Left ? left_joint12_ : right_joint12_;
+  return std::hypot(target[0] - measured[0].rad, target[1] - measured[1].rad) <= tolerance;
+}
+
 void MoveControlContext::publish_target()
 {
   auto left_effort = left_solver_->gravity_feedforward(left_joint12_);
@@ -309,7 +421,7 @@ void MoveControlContext::publish_target()
 
   const auto state = joints_state();
   robot_interfaces::msg::Robot msg;
-  msg.gimbal.rad = 0.0f;
+  msg.gimbal.rad = static_cast<float>(gimbal_target());
   msg.gimbal.omega = 0.0f;
   msg.gimbal.torque = 0.0f;
 
@@ -334,44 +446,62 @@ void MoveControlContext::publish_target()
   target_pub_->publish(msg);
 }
 
+bool MoveControlContext::suction_attached(ArmSide side) const
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  return suction_attached_[side == ArmSide::Left ? 0 : 1];
+}
+
 void MoveControlContext::set_suction_attached(bool attached)
 {
+  set_suction_attached(attached, ArmSide::Left);
+  set_suction_attached(attached, ArmSide::Right);
+}
+
+void MoveControlContext::set_suction_attached(bool attached, ArmSide side)
+{
   const auto logger = node_.get_logger();
+  const size_t side_index = side == ArmSide::Left ? 0 : 1;
   if (!suction_parameter_client_->service_is_ready()) {
     RCLCPP_ERROR(
       logger, "MuJoCo parameter service is unavailable; cannot set suction to %s.",
       attached ? "attached" : "released");
+    std::lock_guard<std::mutex> lock(mutex_);
+    suction_attached_[side_index] = false;
     return;
   }
 
-  for (const std::string side : {"left", "right"}) {
-    const std::string parameter_name = "mujoco_plugins." + side + "_suction.attached";
-    auto request = std::make_shared<rcl_interfaces::srv::SetParameters::Request>();
-    request->parameters.push_back(rclcpp::Parameter(parameter_name, attached).to_parameter_msg());
-    suction_parameter_client_->async_send_request(
-      request,
-      [logger, parameter_name, attached](
-        rclcpp::Client<rcl_interfaces::srv::SetParameters>::SharedFuture future) {
-        try {
-          const auto response = future.get();
-          if (response->results.size() != 1 || !response->results.front().successful) {
-            const std::string reason = response->results.empty() ?
-            "MuJoCo returned no parameter result." : response->results.front().reason;
-            RCLCPP_ERROR(
-              logger, "Failed to set '%s' to %s: %s", parameter_name.c_str(),
-              attached ? "true" : "false", reason.c_str());
-            return;
-          }
+  const std::string side_name = side == ArmSide::Left ? "left" : "right";
+  const std::string parameter_name = "mujoco_plugins." + side_name + "_suction.attached";
+  auto request = std::make_shared<rcl_interfaces::srv::SetParameters::Request>();
+  request->parameters.push_back(rclcpp::Parameter(parameter_name, attached).to_parameter_msg());
+  suction_parameter_client_->async_send_request(
+    request,
+    [this, logger, parameter_name, attached, side_index](
+      rclcpp::Client<rcl_interfaces::srv::SetParameters>::SharedFuture future) {
+      bool successful = false;
+      try {
+        const auto response = future.get();
+        successful = response->results.size() == 1 && response->results.front().successful;
+        if (!successful) {
+          const std::string reason = response->results.empty() ?
+          "MuJoCo returned no parameter result." : response->results.front().reason;
+          RCLCPP_ERROR(
+            logger, "Failed to set '%s' to %s: %s", parameter_name.c_str(),
+            attached ? "true" : "false", reason.c_str());
+        } else {
           RCLCPP_INFO(
             logger, "Set '%s' to %s: %s", parameter_name.c_str(),
             attached ? "true" : "false", response->results.front().reason.c_str());
-        } catch (const std::exception & exception) {
-          RCLCPP_ERROR(
-            logger, "Parameter request for '%s' failed: %s",
-            parameter_name.c_str(), exception.what());
         }
-      });
-  }
+      } catch (const std::exception & exception) {
+        RCLCPP_ERROR(
+          logger, "Parameter request for '%s' failed: %s",
+          parameter_name.c_str(), exception.what());
+      }
+      std::lock_guard<std::mutex> lock(mutex_);
+      suction_attached_[side_index] = successful && attached;
+    });
 }
 
 MoveControl::MoveControl(const rclcpp::NodeOptions & options)

@@ -15,6 +15,7 @@ bool PreGraspState::enter(MoveControlContext * context, const std::string & last
 {
   (void)last_state;
   context->capture_start();
+  context->set_gimbal_target(0.0);
   context->set_additional_effort({0.0, 0.0});
   begin();
   RCLCPP_INFO(context->logger(), "进入预抓取状态");

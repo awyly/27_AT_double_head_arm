@@ -22,6 +22,7 @@ protected:
   double elapsed() const;
   bool ready_to_transition(
     MoveControlContext * context, double trajectory_duration, double position_tolerance) const;
+  bool settle_ready(bool condition, double trajectory_duration) const;
 
 private:
   double settle_time_;
